@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0",
+  "test_id": "ornek-sablon",
+  "author": "Hoca adı",
+  "items": [
+    {
+      "id": "ORNEK-M1-01",
+      "module": "m1",
+      "position": 1,
+      "type": "mcq",
+      "domain": "algebra",
+      "skill": "Linear equations in one variable",
+      "teacher_difficulty": "easy",
+      "is_pretest": false,
+      "stem": "Bir atölye sabit $12$ dolar artı poster başına $0.50$ dolar alıyor. Toplam ücret $20$ dolar ise kaç poster basılmıştır? (Bu bir örnek sorudur.)",
+      "figure": null,
+      "figure_alt": null,
+      "choices": {
+        "A": "$8$",
+        "B": "$12$",
+        "C": "$16$",
+        "D": "$24$"
+      },
+      "answer": "C",
+      "extra_accepted": [],
+      "explanation": "$12 + 0.5p = 20$ olduğundan $0.5p = 8$ ve $p = 16$."
+    },
+    {
+      "id": "ORNEK-M1-02",
+      "module": "m1",
+      "position": 2,
+      "type": "spr",
+      "domain": "advanced_math",
+      "skill": "Nonlinear functions",
+      "teacher_difficulty": "medium",
+      "is_pretest": false,
+      "stem": "$f(x) = x^2 - 4x + 3$ ise $f(x)$ fonksiyonunun en küçük değeri kaçtır? (Örnek soru)",
+      "figure": null,
+      "figure_alt": null,
+      "choices": null,
+      "answer": "-1",
+      "extra_accepted": [],
+      "explanation": "Tepe noktası $x = 2$; $f(2) = 4 - 8 + 3 = -1$."
+    },
+    {
+      "id": "ORNEK-M1-03",
+      "module": "m1",
+      "position": 3,
+      "type": "mcq",
+      "domain": "algebra",
+      "skill": "Linear functions",
+      "teacher_difficulty": "easy",
+      "is_pretest": false,
+      "stem": "Grafiği verilen doğrunun $y$-eksenini kestiği noktanın $y$ koordinatı kaçtır? (Örnek soru)",
+      "figure": "ORNEK-M1-03.png",
+      "figure_alt": "Eğimi 2 olan bir doğru; y eksenini 1 noktasında kesiyor.",
+      "choices": {
+        "A": "$-1$",
+        "B": "$0$",
+        "C": "$1$",
+        "D": "$2$"
+      },
+      "answer": "C",
+      "extra_accepted": [],
+      "explanation": "Grafik $(0, 1)$ noktasından geçer."
+    }
+  ]
+}

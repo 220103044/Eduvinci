@@ -1,0 +1,21 @@
+# Render Blueprint: backend (FastAPI). Veritabanı MongoDB Atlas'ta, bağlantı adresi panelden girilir.
+services:
+  - type: web
+    name: eduvinci-api
+    runtime: python
+    plan: free               # Ücretsiz: 15 dk boşta kalınca uyur, ilk istek ~1 dk sürebilir. Reklam öncesi starter plana geçin
+    rootDir: backend
+    buildCommand: pip install -r requirements-prod.txt
+    startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/
+    envVars:
+      - key: MONGO_URL
+        sync: false          # Atlas bağlantı adresi (panelden elle girilir)
+      - key: DB_NAME
+        value: eduvinci
+      - key: CORS_ORIGINS
+        sync: false          # örn. https://siteniz.com (virgülle birden fazla)
+      - key: ADMIN_TOKEN
+        generateValue: true  # Render rastgele üretir; panelden okuyabilirsiniz
+      - key: PYTHON_VERSION
+        value: 3.11.9

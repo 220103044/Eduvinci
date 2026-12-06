@@ -71,9 +71,9 @@ export default function Contact() {
                       <Phone size={18} strokeWidth={1.25} className="text-[#C75B39]" />
                       <span>+39 351 429 3029</span>
                     </a>
-                    <a href="https://instagram.com/eduvinci" target="_blank" rel="noreferrer" className="flex items-center gap-3 hover:text-[#C75B39]" data-testid="contact-instagram">
+                    <a href="https://instagram.com/eduvincitaly" target="_blank" rel="noreferrer" className="flex items-center gap-3 hover:text-[#C75B39]" data-testid="contact-instagram">
                       <Instagram size={18} strokeWidth={1.25} className="text-[#C75B39]" />
-                      <span>@eduvinci</span>
+                      <span>@eduvincitaly</span>
                     </a>
                     <div className="ev-divider pt-4 flex items-start gap-3 text-[#5A5A5A]">
                       <MapPin size={18} strokeWidth={1.25} className="text-[#C75B39] mt-0.5" />

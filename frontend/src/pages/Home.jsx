@@ -24,7 +24,7 @@ export default function Home() {
   const storiesPh = testimonials.slice(0, 3);
   const stats = t("stats.items");
   const pills = t("hero.pills");
-  const ribbonWords = ["Italy-only", "IMAT · TIL · ARCHED", "Universitaly", "DSU", "Torino · Milano · Bologna", "Process-driven"];
+  const ribbonWords = ["Italy-only", "IMAT · CEnT-S · SAT", "Universitaly", "DSU", "Torino · Milano · Bologna", "Process-driven"];
 
   return (
     <main data-testid={HOME.hero}>

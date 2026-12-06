@@ -41,7 +41,7 @@ export default function Footer() {
         <div className="md:col-span-2">
           <div className="overline mb-4">{t("footer.sections.services")}</div>
           <ul className="space-y-3 text-[14px]">
-            <li><Link to="/hizmetler" className="hover:text-[#C75B39]">IMAT · TIL · ARCHED</Link></li>
+            <li><Link to="/hizmetler" className="hover:text-[#C75B39]">IMAT · CEnT-S · SAT · ARCHED</Link></li>
             <li><Link to="/hizmetler" className="hover:text-[#C75B39]">Universitaly</Link></li>
             <li><Link to="/hizmetler" className="hover:text-[#C75B39]">DSU</Link></li>
             <li><Link to="/hizmetler" className="hover:text-[#C75B39]">Vize</Link></li>
@@ -54,7 +54,7 @@ export default function Footer() {
             <li className="flex items-center gap-2"><Mail size={14} strokeWidth={1.25} /> eduvincitaly@gmail.com</li>
             <li className="flex items-center gap-2"><Phone size={14} strokeWidth={1.25} /> +90 532 580 06 56</li>
             <li className="flex items-center gap-2"><Phone size={14} strokeWidth={1.25} /> +39 351 429 3029</li>
-            <li className="flex items-center gap-2"><Instagram size={14} strokeWidth={1.25} /> @eduvinci</li>
+            <li className="flex items-center gap-2"><Instagram size={14} strokeWidth={1.25} /> @eduvincitaly</li>
           </ul>
         </div>
       </div>

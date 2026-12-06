@@ -21,6 +21,8 @@ if not BASE_URL:
         pass
 
 API = f"{BASE_URL}/api"
+ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")
+ADMIN_HEADERS = {"X-Admin-Token": ADMIN_TOKEN}
 
 
 @pytest.fixture(scope="module")
@@ -57,7 +59,11 @@ def test_create_consultation_and_list(session):
     assert "created_at" in body
 
     # Verify persistence via GET
-    r2 = session.get(f"{API}/consultations")
+    # Listeler artık korumalı: tokensız 401, tokenla 200
+    assert session.get(f"{API}/consultations").status_code == 401
+    if not ADMIN_TOKEN:
+        return
+    r2 = session.get(f"{API}/consultations", headers=ADMIN_HEADERS)
     assert r2.status_code == 200
     rows = r2.json()
     assert any(row["id"] == body["id"] for row in rows), "Created consultation missing in list"
@@ -88,7 +94,11 @@ def test_create_webinar_registration_and_list(session):
     assert body["email"] == payload["email"]
     assert body["event_slug"] == "imat-2026"
 
-    r2 = session.get(f"{API}/webinar-registrations")
+    # Listeler artık korumalı: tokensız 401, tokenla 200
+    assert session.get(f"{API}/webinar-registrations").status_code == 401
+    if not ADMIN_TOKEN:
+        return
+    r2 = session.get(f"{API}/webinar-registrations", headers=ADMIN_HEADERS)
     assert r2.status_code == 200
     assert any(row["id"] == body["id"] for row in r2.json())
 
@@ -109,7 +119,11 @@ def test_create_contact_and_list(session):
     assert body["email"] == payload["email"]
     assert body["message"] == payload["message"]
 
-    r2 = session.get(f"{API}/contacts")
+    # Listeler artık korumalı: tokensız 401, tokenla 200
+    assert session.get(f"{API}/contacts").status_code == 401
+    if not ADMIN_TOKEN:
+        return
+    r2 = session.get(f"{API}/contacts", headers=ADMIN_HEADERS)
     assert r2.status_code == 200
     assert any(row["id"] == body["id"] for row in r2.json())
 

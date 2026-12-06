@@ -31,10 +31,10 @@ export const translations = {
     hero: {
       overline: "İtalya odaklı eğitim danışmanlığı",
       title: "İtalya'da eğitim yolculuğunuzu doğru bilgiyle yönetiyoruz.",
-      sub: "IMAT, TIL ve ARCHED uzmanlığı; Universitaly, DSU ve vize süreçlerinin uçtan uca yönetimi. Tek bir hedefimiz var: doğru üniversiteye, doğru takvimle.",
+      sub: "IMAT, CEnT-S, SAT ve ARCHED sınav uzmanlığı; Universitaly, DSU ve vize süreçlerinin uçtan uca yönetimi. Tek bir hedefimiz var: doğru üniversiteye, doğru takvimle.",
       ctaPrimary: "Ücretsiz Ön Görüşme Al",
       ctaSecondary: "Yaklaşan Webinar",
-      pills: ["IMAT", "TIL-I", "TIL-A", "ARCHED", "Universitaly", "DSU", "Vize"],
+      pills: ["IMAT", "CEnT-S", "SAT", "ARCHED", "Universitaly", "DSU", "Vize"],
     },
     why: {
       overline: "Neden EDUVINCI",
@@ -46,7 +46,7 @@ export const translations = {
         },
         {
           title: "Sınava özel strateji",
-          body: "IMAT, TIL-I, TIL-A, ARCHED — her sınavın içerik ağırlığı ve takvim mantığına göre özel hazırlık planı kuruyoruz.",
+          body: "IMAT, CEnT-S, SAT, ARCHED — her sınavın içerik ağırlığı ve takvim mantığına göre özel hazırlık planı kuruyoruz.",
         },
         {
           title: "Süreç şeffaflığı",
@@ -65,7 +65,7 @@ export const translations = {
       items: [
         { title: "Profil Analizi & Strateji", body: "Akademik geçmiş, hedef şehir ve sınav uygunluğu üzerine bireysel yol haritası." },
         { title: "Üniversite & Program Seçimi", body: "Geçmiş kesim puanları, kontenjan ve dil kriterleriyle gerçekçi tercih listesi." },
-        { title: "Sınav Stratejisi", body: "IMAT, TIL-I, TIL-A, ARCHED için içerik, deneme ve zaman yönetimi planı." },
+        { title: "Sınav Stratejisi", body: "IMAT, CEnT-S, SAT, ARCHED için içerik, deneme ve zaman yönetimi planı." },
         { title: "Universitaly Yönetimi", body: "Portal kaydı, tercih sıralaması, ek belge ve son tarih takibi." },
         { title: "Vize & Belge Süreci", body: "Konsolosluk randevusu, dosya hazırlığı ve apostil kontrolü." },
         { title: "DSU & Burs Danışmanlığı", body: "ISEE Parificato, bölgesel başvuru ve gelir eşiği uyum çalışması." },
@@ -77,7 +77,7 @@ export const translations = {
         { label: "Yıllık aktif öğrenci dosyası", value: "" },
         { label: "Eşleştiğimiz program sayısı", value: "" },
         { label: "Yerleşme yapılan İtalyan şehri", value: "" },
-        { label: "IMAT/TIL/ARCHED odaklı yıl", value: "" },
+        { label: "Sınav odaklı danışmanlık yılı", value: "" },
       ],
     },
     storiesTeaser: {
@@ -85,18 +85,13 @@ export const translations = {
       title: "Yerleşen öğrencilerimiz.",
       sub: "Gerçek hikayeler önümüzdeki dönemde, izinli olarak burada yayınlanacaktır.",
       cta: "Tüm hikayeleri gör",
-      placeholders: [
-        { program: "[ÖĞRENCİ — DOLDURULACAK]", university: "[ÜNİVERSİTE]", quote: "[ÖĞRENCİ YORUMU — DOLDURULACAK]" },
-        { program: "[ÖĞRENCİ — DOLDURULACAK]", university: "[ÜNİVERSİTE]", quote: "[ÖĞRENCİ YORUMU — DOLDURULACAK]" },
-        { program: "[ÖĞRENCİ — DOLDURULACAK]", university: "[ÜNİVERSİTE]", quote: "[ÖĞRENCİ YORUMU — DOLDURULACAK]" },
-      ],
     },
     webinarTeaser: {
       overline: "Yaklaşan webinar",
-      title: "IMAT 2026: Türkiye'den hazırlananlar için sınav stratejisi.",
-      sub: "Konuşmacı: Alev Süner. Sınav içerik dağılımı, deneme planı ve Universitaly tercih sıralaması üzerine canlı oturum.",
+      title: "Yeni webinar tarihleri yakında.",
+      sub: "CEnT-S, SAT, sınav stratejisi ve Universitaly süreci üzerine canlı oturumlar için kayıt listesine katılın.",
       cta: "Webinara kayıt ol",
-      meta: "Tarih: [TARİH] · Online · Türkçe",
+      meta: "Tarih yakında duyurulacak · Online · Türkçe",
     },
     finalCta: {
       overline: "Sıradaki adım",
@@ -107,7 +102,7 @@ export const translations = {
       tagline: "İtalya odaklı, sınav uzmanlığına dayalı eğitim danışmanlığı.",
       addressLabel: "Ofis",
       address: "Cemalpaşa Mahallesi, Gazipaşa Blv. No: 20 İç Kapı No: 11 Seyhan/Adana",
-      rights: "© 2025 EDUVINCI. Tüm hakları saklıdır.",
+      rights: "© 2026 EDUVINCI. Tüm hakları saklıdır.",
       legal: "Bilgi amaçlıdır; resmi başvurular ilgili kurumların güncel kurallarına tabidir.",
       sections: {
         explore: "Keşfet",
@@ -150,7 +145,7 @@ export const translations = {
       items: [
         { title: "Profil Analizi & Strateji", body: "Akademik geçmiş, dil yeterliliği ve hedef şehir kombinasyonuna göre bireysel yol haritası çıkarırız." },
         { title: "Üniversite & Program Seçimi", body: "Geçmiş kesim puanları, kontenjan limitleri ve İngilizce/İtalyanca program tercihleriyle gerçekçi liste oluştururuz." },
-        { title: "Sınav Stratejisi", body: "IMAT, TIL-I, TIL-A, ARCHED için içerik haritası, deneme takvimi ve zaman yönetimi planı kurarız." },
+        { title: "Sınav Stratejisi", body: "IMAT, CEnT-S, SAT, ARCHED için içerik haritası, deneme takvimi ve zaman yönetimi planı kurarız." },
         { title: "Universitaly Başvuru Yönetimi", body: "Portal kaydı, başvuru sıralaması, sınav slot yönetimi ve son tarih takibi tek elden yürütülür." },
         { title: "Vize & Belge Süreci", body: "Konsolosluk randevusu, apostil kontrolü, dosya tasnifi ve gerekli belge listesi adım adım yönetilir." },
         { title: "DSU & Burs Danışmanlığı", body: "ISEE Parificato hazırlığı, bölgesel başvuru pencereleri ve gelir eşiği uyumu üzerine çalışılır." },
@@ -170,8 +165,8 @@ export const translations = {
         title: "Giriş sınavları",
         items: [
           { k: "IMAT", v: "İngilizce tıp programları için ortak sınav. Mantık, genel kültür, biyoloji, kimya, fizik ve matematik bölümlerinden oluşur." },
-          { k: "TIL-I", v: "PoliMi, PoliTO ve birçok mühendislik fakültesi için kullanılır. Matematik, mantık, fen, İngilizce." },
-          { k: "TIL-A", v: "Bazı İtalyan mimarlık programlarında giriş sınavı olarak kabul edilir." },
+          { k: "CEnT-S", v: "CISIA'nın 2026/27 giriş sınavı: 65 soru, 140 dakika, 6 bölüm (Reading & Comprehension dahil). Mühendislik ve fen programlarında kullanılır; evden (@HOME) veya üniversite merkezinde girilebilir." },
+          { k: "SAT", v: "Bazı programlar CEnT-S yerine SAT kabul eder; kabul eden bölümler üniversiteye ve programa göre değişir. Bir sonraki sınav tarihi: 6 Mart 2027." },
           { k: "ARCHED", v: "Mimarlık programları için tasarlanmış uluslararası standart giriş sınavı." },
         ],
       },
@@ -210,7 +205,7 @@ export const translations = {
         steps: [
           { k: "01", t: "Profil", d: "Akademik dosya ve hedef belirleme." },
           { k: "02", t: "Strateji", d: "Program ve sınav haritası." },
-          { k: "03", t: "Sınav", d: "IMAT / TIL / ARCHED hazırlık ve oturumlar." },
+          { k: "03", t: "Sınav", d: "IMAT / CEnT-S / SAT / ARCHED hazırlık ve oturumlar." },
           { k: "04", t: "Universitaly", d: "Portal başvurusu ve tercih sıralaması." },
           { k: "05", t: "Vize", d: "Konsolosluk dosyası ve randevu." },
           { k: "06", t: "Yerleşme", d: "Codice fiscale, ikamet, DSU ve konaklama." },
@@ -234,8 +229,8 @@ export const translations = {
       },
       upcoming: {
         title: "Yaklaşan etkinlik",
-        name: "[YAKLAŞAN WEBINAR — DOLDURULACAK]",
-        meta: "Tarih: [TARİH] · Online · Türkçe",
+        name: "Yeni webinar yakında",
+        meta: "Tarih yakında duyurulacak · Online · Türkçe",
       },
       formTitle: "Webinar kaydı",
       formSub: "Kontenjan sınırlıdır. Kayıt sonrası bağlantı e-posta ile gönderilir.",
@@ -316,17 +311,17 @@ export const translations = {
     hero: {
       overline: "Italy-focused study consultancy",
       title: "We guide your study-in-Italy journey with the right information.",
-      sub: "Expertise in IMAT, TIL and ARCHED; end-to-end management of Universitaly, DSU and visa. One goal: the right university, on the right calendar.",
+      sub: "Exam expertise in IMAT, CEnT-S, SAT and ARCHED; end-to-end management of Universitaly, DSU and visa. One goal: the right university, on the right calendar.",
       ctaPrimary: "Book a Free Consultation",
       ctaSecondary: "Upcoming Webinar",
-      pills: ["IMAT", "TIL-I", "TIL-A", "ARCHED", "Universitaly", "DSU", "Visa"],
+      pills: ["IMAT", "CEnT-S", "SAT", "ARCHED", "Universitaly", "DSU", "Visa"],
     },
     why: {
       overline: "Why EDUVINCI",
       title: "Admission to Italy is not a slogan — it is a calendar and a paperwork operation.",
       items: [
         { title: "Italy-only specialization", body: "Only Italy. PoliMi, PoliTO, UniTo and the English-taught medical tracks are our daily working ground." },
-        { title: "Exam-specific strategy", body: "IMAT, TIL-I, TIL-A, ARCHED — every exam has its own content weight and calendar logic; we plan accordingly." },
+        { title: "Exam-specific strategy", body: "IMAT, CEnT-S, SAT, ARCHED — every exam has its own content weight and calendar logic; we plan accordingly." },
         { title: "Process transparency", body: "From profile analysis to visa, every step is run with checklists and calendars. Families included." },
         { title: "Post-arrival support", body: "Codice fiscale, residency, DSU and housing — we manage the first 30 days for you." },
       ],
@@ -338,7 +333,7 @@ export const translations = {
       items: [
         { title: "Profile Analysis & Strategy", body: "An individual roadmap built on academic background, target city and exam fit." },
         { title: "University & Program Selection", body: "A realistic shortlist using past cut-offs, quotas and language criteria." },
-        { title: "Exam Strategy", body: "Content, mock-test and time-management plans for IMAT, TIL-I, TIL-A, ARCHED." },
+        { title: "Exam Strategy", body: "Content, mock-test and time-management plans for IMAT, CEnT-S, SAT, ARCHED." },
         { title: "Universitaly Management", body: "Portal registration, preference order, supplementary documents and deadlines." },
         { title: "Visa & Document Process", body: "Consulate appointment, file preparation and apostille review." },
         { title: "DSU & Scholarships", body: "ISEE Parificato, regional applications and income threshold alignment." },
@@ -347,10 +342,10 @@ export const translations = {
     stats: {
       overline: "Performance indicators",
       items: [
-        { label: "Active student files per year", value: "[STAT — TO FILL]" },
-        { label: "Programs matched", value: "[STAT — TO FILL]" },
-        { label: "Italian cities of placement", value: "[STAT — TO FILL]" },
-        { label: "Years focused on IMAT/TIL/ARCHED", value: "[STAT — TO FILL]" },
+        { label: "Active student files per year", value: "" },
+        { label: "Programs matched", value: "" },
+        { label: "Italian cities of placement", value: "" },
+        { label: "Years of exam-focused guidance", value: "" },
       ],
     },
     storiesTeaser: {
@@ -358,18 +353,13 @@ export const translations = {
       title: "Students we have placed.",
       sub: "Real stories will be published here with consent next term.",
       cta: "See all stories",
-      placeholders: [
-        { program: "[STUDENT — TO FILL]", university: "[UNIVERSITY]", quote: "[STUDENT QUOTE — TO FILL]" },
-        { program: "[STUDENT — TO FILL]", university: "[UNIVERSITY]", quote: "[STUDENT QUOTE — TO FILL]" },
-        { program: "[STUDENT — TO FILL]", university: "[UNIVERSITY]", quote: "[STUDENT QUOTE — TO FILL]" },
-      ],
     },
     webinarTeaser: {
       overline: "Upcoming webinar",
-      title: "IMAT 2026: Exam strategy for candidates from Turkey.",
-      sub: "Speaker: Alev Süner. A live session on content distribution, mock-exam planning and Universitaly preference order.",
+      title: "New webinar dates coming soon.",
+      sub: "Join the registration list for live sessions on CEnT-S, SAT, exam strategy and the Universitaly process.",
       cta: "Register for the webinar",
-      meta: "Date: [DATE] · Online · Turkish",
+      meta: "Date to be announced · Online · Turkish",
     },
     finalCta: {
       overline: "Next step",
@@ -379,8 +369,8 @@ export const translations = {
     footer: {
       tagline: "Italy-focused, exam-specialist study consultancy.",
       addressLabel: "Office",
-      address: "[ADDRESS — TO FILL]",
-      rights: "© 2025 EDUVINCI. All rights reserved.",
+      address: "Cemalpaşa Mahallesi, Gazipaşa Blv. No: 20 İç Kapı No: 11 Seyhan/Adana",
+      rights: "© 2026 EDUVINCI. All rights reserved.",
       legal: "Informational content; official applications follow the current rules of the relevant institutions.",
       sections: {
         explore: "Explore",
@@ -423,7 +413,7 @@ export const translations = {
       items: [
         { title: "Profile Analysis & Strategy", body: "An individual roadmap built on academic background, language proficiency and target city." },
         { title: "University & Program Selection", body: "A realistic list based on past cut-offs, quota limits and English/Italian program preferences." },
-        { title: "Exam Strategy", body: "Content map, mock-exam calendar and time-management plan for IMAT, TIL-I, TIL-A, ARCHED." },
+        { title: "Exam Strategy", body: "Content map, mock-exam calendar and time-management plan for IMAT, CEnT-S, SAT, ARCHED." },
         { title: "Universitaly Application Management", body: "Portal registration, application order, exam slot management and deadline tracking — single point of ownership." },
         { title: "Visa & Document Process", body: "Consulate appointment, apostille review, document checklist and file organization." },
         { title: "DSU & Scholarship Advisory", body: "ISEE Parificato preparation, regional application windows and income threshold alignment." },
@@ -439,8 +429,8 @@ export const translations = {
         title: "Entrance exams",
         items: [
           { k: "IMAT", v: "Common entrance for English-taught medical programs. Logic, general knowledge, biology, chemistry, physics, math." },
-          { k: "TIL-I", v: "Used by PoliMi, PoliTO and many engineering faculties. Math, logic, science, English." },
-          { k: "TIL-A", v: "Accepted as an entrance test in selected Italian architecture programs." },
+          { k: "CEnT-S", v: "CISIA's 2026/27 entrance test: 65 questions, 140 minutes, 6 sections (including Reading & Comprehension). Used by engineering and science programs; taken @HOME or at a university venue." },
+          { k: "SAT", v: "Some programs accept the SAT instead of CEnT-S; accepting programs vary by university and program. Next exam date: 6 March 2027." },
           { k: "ARCHED", v: "International standardized entrance designed for architecture programs." },
         ],
       },
@@ -479,7 +469,7 @@ export const translations = {
         steps: [
           { k: "01", t: "Profile", d: "Academic file and target setting." },
           { k: "02", t: "Strategy", d: "Programs and exam map." },
-          { k: "03", t: "Exam", d: "IMAT / TIL / ARCHED preparation and sessions." },
+          { k: "03", t: "Exam", d: "IMAT / CEnT-S / SAT / ARCHED preparation and sessions." },
           { k: "04", t: "Universitaly", d: "Portal application and preference order." },
           { k: "05", t: "Visa", d: "Consulate file and appointment." },
           { k: "06", t: "Settlement", d: "Codice fiscale, residency, DSU and housing." },
@@ -503,8 +493,8 @@ export const translations = {
       },
       upcoming: {
         title: "Upcoming event",
-        name: "[UPCOMING WEBINAR — TO FILL]",
-        meta: "Date: [DATE] · Online · Turkish",
+        name: "New webinar coming soon",
+        meta: "Date to be announced · Online · Turkish",
       },
       formTitle: "Webinar registration",
       formSub: "Capacity is limited. The join link will be sent by email after registration.",
@@ -525,7 +515,7 @@ export const translations = {
       directTitle: "Direct contact",
       whatsappCta: "Message us on WhatsApp",
       cityLabel: "City",
-      city: "[ADDRESS — TO FILL]",
+      city: "Cemalpaşa Mahallesi, Gazipaşa Blv. No: 20 İç Kapı No: 11 Seyhan/Adana",
     },
     forms: {
       name: "Full Name",

@@ -13,7 +13,8 @@ DOMAINS = {"algebra", "advanced_math", "problem_solving_data_analysis", "geometr
 MODULES = {"m1", "m2_easy", "m2_hard"}
 
 
-def validate(data: dict, fig_dir: Path | None = None) -> list[str]:
+def validate(data: dict, fig_dir=None) -> list[str]:
+    """fig_dir: klasör (Path) ya da mevcut şekil dosya adları kümesi."""
     errs, warns = [], []
     if data.get("schema_version") != "1.0":
         errs.append("schema_version '1.0' olmalı")
@@ -54,8 +55,10 @@ def validate(data: dict, fig_dir: Path | None = None) -> list[str]:
         if fig:
             if not it.get("figure_alt"):
                 warns.append(f"{i}: figure_alt (şekil açıklaması) yok")
-            if fig_dir and not (fig_dir / fig).exists():
-                errs.append(f"{i}: şekil dosyası bulunamadı: {fig}")
+            if fig_dir is not None:
+                found = fig in fig_dir if isinstance(fig_dir, (set, frozenset)) else (fig_dir / fig).exists()
+                if not found:
+                    errs.append(f"{i}: şekil dosyası bulunamadı: {fig}")
         if not it.get("explanation"):
             warns.append(f"{i}: explanation (çözüm) yok")
     # Modül bazlı sayım

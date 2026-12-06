@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Query
+from fastapi import FastAPI, APIRouter, HTTPException, Query, Header, Depends
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
@@ -6,6 +6,7 @@ import os
 import logging
 import re
 import uuid
+import secrets
 from pathlib import Path
 from pydantic import BaseModel, Field, EmailStr, ConfigDict
 from typing import List, Optional
@@ -97,6 +98,16 @@ class BlogPost(BaseModel):
 
 
 # ---------- Routes ----------
+ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")
+
+
+async def require_admin(x_admin_token: Optional[str] = Header(default=None)):
+    """Başvuru listeleri kişisel veri içerir; yalnızca ADMIN_TOKEN ile erişilir.
+    ADMIN_TOKEN tanımlı değilse uçlar tamamen kapalıdır."""
+    if not ADMIN_TOKEN or not x_admin_token or not secrets.compare_digest(x_admin_token, ADMIN_TOKEN):
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+
 @api_router.get("/")
 async def root():
     return {"service": "EDUVINCI API", "status": "ok"}
@@ -110,7 +121,7 @@ async def create_consultation(payload: ConsultationCreate):
     return obj
 
 
-@api_router.get("/consultations", response_model=List[Consultation])
+@api_router.get("/consultations", dependencies=[Depends(require_admin)], response_model=List[Consultation])
 async def list_consultations():
     rows = await db.consultations.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
     return rows
@@ -124,7 +135,7 @@ async def create_webinar_registration(payload: WebinarRegistrationCreate):
     return obj
 
 
-@api_router.get("/webinar-registrations", response_model=List[WebinarRegistration])
+@api_router.get("/webinar-registrations", dependencies=[Depends(require_admin)], response_model=List[WebinarRegistration])
 async def list_webinar_registrations():
     rows = await db.webinar_registrations.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
     return rows
@@ -138,7 +149,7 @@ async def create_contact(payload: ContactCreate):
     return obj
 
 
-@api_router.get("/contacts", response_model=List[Contact])
+@api_router.get("/contacts", dependencies=[Depends(require_admin)], response_model=List[Contact])
 async def list_contacts():
     rows = await db.contacts.find({}, {"_id": 0}).sort("created_at", -1).to_list(500)
     return rows
@@ -235,10 +246,10 @@ app.include_router(api_router)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_credentials=False,
+    allow_origins=[o.strip() for o in os.environ.get('CORS_ORIGINS', '').split(',') if o.strip()],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Admin-Token"],
 )
 
 logging.basicConfig(

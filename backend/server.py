@@ -242,6 +242,9 @@ async def seed_blog_posts():
         logger.exception("Seed failed: %s", exc)
 
 
+from sat.api import build_router as build_sat_router  # noqa: E402
+api_router.include_router(build_sat_router(db, require_admin))
+
 app.include_router(api_router)
 
 app.add_middleware(

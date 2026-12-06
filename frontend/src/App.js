@@ -17,6 +17,8 @@ import Webinar from "./pages/Webinar";
 import Blog from "./pages/Blog";
 import BlogPost from "./pages/BlogPost";
 import Contact from "./pages/Contact";
+import SatTest from "./pages/SatTest";
+import SatAdmin from "./pages/SatAdmin";
 
 function App() {
   return (
@@ -35,6 +37,8 @@ function App() {
             <Route path="/blog" element={<Blog />} />
             <Route path="/blog/:slug" element={<BlogPost />} />
             <Route path="/iletisim" element={<Contact />} />
+            <Route path="/sat-deneme" element={<SatTest />} />
+            <Route path="/sat-yonetim" element={<SatAdmin />} />
             <Route path="*" element={<Home />} />
           </Routes>
           <Footer />

@@ -7,7 +7,7 @@ export default function MathText({ text, className = "" }) {
   const html = useMemo(() => {
     const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return String(text || "")
-      .split(/(\$[^$]+\$)/g)
+      .split(/(\$(?:\\.|[^$\\])+\$)/g)
       .map((part) => {
         if (part.length > 2 && part.startsWith("$") && part.endsWith("$")) {
           try {

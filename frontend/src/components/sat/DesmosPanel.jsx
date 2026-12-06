@@ -47,7 +47,7 @@ export default function DesmosPanel({ onClose }) {
 
   return (
     <div
-      className="fixed z-50 flex flex-col rounded-lg border border-slate-300 bg-white shadow-2xl"
+      className="fixed z-[105] flex flex-col rounded-lg border border-slate-300 bg-white shadow-2xl"
       style={{ left: pos.x, top: pos.y, width: 420, height: 520, resize: "both", overflow: "hidden" }}
     >
       <div onMouseDown={down} className="flex cursor-move items-center justify-between bg-slate-800 px-3 py-2 text-sm text-white">

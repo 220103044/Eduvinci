@@ -55,7 +55,7 @@ function Intro({ onStart, busy, error }) {
 
 function Navigator({ items, answers, marked, current, onGo, onClose }) {
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/30" onClick={onClose}>
+    <div className="fixed inset-0 z-[110] flex items-end justify-center bg-black/30" onClick={onClose}>
       <div className="mb-16 w-[min(560px,94vw)] rounded-lg bg-white p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between">
           <h3 className="font-semibold">Matematik · Soru gezgini</h3>
@@ -133,7 +133,7 @@ function ModuleView({ attemptId, data, onSubmitted }) {
   const showTimer = !hideTimer || left <= 300;
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-white text-slate-900">
+    <div className="fixed inset-0 z-[100] flex flex-col bg-white text-slate-900">
       <header className="flex items-center justify-between border-b-2 border-dashed border-slate-300 px-4 py-2">
         <div>
           <div className="font-semibold">Bölüm: Matematik, Modül {MODULE_NO[data.stage]}</div>
@@ -229,7 +229,7 @@ function ModuleView({ attemptId, data, onSubmitted }) {
       {showNav && <Navigator items={items} answers={answers} marked={marked} current={idx} onGo={setIdx} onClose={() => setShowNav(false)} />}
       {calc && <DesmosPanel onClose={() => setCalc(false)} />}
       {panel && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/30" onClick={() => setPanel(null)}>
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/30" onClick={() => setPanel(null)}>
           <div className="max-h-[80vh] w-[min(640px,94vw)] overflow-auto rounded-lg bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             {panel === "directions" ? (
               <>
@@ -260,7 +260,7 @@ function ModuleView({ attemptId, data, onSubmitted }) {
         </div>
       )}
       {confirm && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40">
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40">
           <div className="w-[min(420px,92vw)] rounded-lg bg-white p-6 shadow-2xl">
             <h3 className="font-semibold">Modülü bitirmek istiyor musun?</h3>
             <p className="mt-2 text-sm text-slate-600">

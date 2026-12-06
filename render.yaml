@@ -3,7 +3,7 @@ services:
   - type: web
     name: eduvinci-api
     runtime: python
-    plan: starter            # Ücretsiz plan 15 dk boşta kalınca uyur; reklam trafiği için starter öneriliyor
+    plan: free               # Ücretsiz: 15 dk boşta kalınca uyur, ilk istek ~1 dk sürebilir. Reklam öncesi starter plana geçin
     rootDir: backend
     buildCommand: pip install -r requirements-prod.txt
     startCommand: uvicorn server:app --host 0.0.0.0 --port $PORT

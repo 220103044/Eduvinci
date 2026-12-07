@@ -34,8 +34,8 @@ export default function SatAdmin() {
       <input type="password" placeholder="Admin token" value={token} onChange={(e) => setToken(e.target.value)} className="mt-4 w-full rounded border px-3 py-2" />
       <div className="mt-6 rounded border p-4">
         <h2 className="font-semibold">Soru yükle</h2>
-        <p className="text-xs text-slate-500">soru JSON dosyası + şekil PNG’leri (JSON’daki “figure” adlarıyla aynı).</p>
-        <input type="file" accept=".json" onChange={(e) => setQ(e.target.files[0])} className="mt-2 block" />
+        <p className="text-xs text-slate-500">Tek bir .zip yükleyebilirsin (içinde soru .json + şekil PNG’leri), ya da .json ve PNG’leri ayrı seç.</p>
+        <input type="file" accept=".json,.zip" onChange={(e) => setQ(e.target.files[0])} className="mt-2 block" />
         <input type="file" accept="image/png" multiple onChange={(e) => setFigs(e.target.files)} className="mt-2 block" />
         <button disabled={!q || !token} onClick={upload} className="mt-3 rounded bg-blue-700 px-4 py-1 text-white disabled:opacity-40">Yükle</button>
         <pre className="mt-2 whitespace-pre-wrap text-sm text-red-700">{msg}</pre>

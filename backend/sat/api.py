@@ -148,16 +148,31 @@ def build_router(db, require_admin) -> APIRouter:
     # ---------- Admin uçları ----------
     @r.post("/admin/import", dependencies=[Depends(require_admin)])
     async def import_bank(questions: UploadFile = File(...), figures: List[UploadFile] = File(default=[])):
-        try:
-            data = json.loads((await questions.read()).decode("utf-8"))
-        except Exception:
-            raise HTTPException(400, "Soru dosyası geçerli bir JSON değil")
+        raw_q = await questions.read()
         figs = {}
+        try:
+            if (questions.filename or "").lower().endswith(".zip"):
+                import io
+                import zipfile
+                zf = zipfile.ZipFile(io.BytesIO(raw_q))
+                jsons = [n for n in zf.namelist() if n.lower().endswith(".json") and not n.startswith("__MACOSX")]
+                if len(jsons) != 1:
+                    raise HTTPException(400, "ZIP içinde tam olarak bir .json dosyası olmalı")
+                data = json.loads(zf.read(jsons[0]).decode("utf-8"))
+                for n in zf.namelist():
+                    if n.lower().endswith(".png") and not n.startswith("__MACOSX"):
+                        figs[n.rsplit("/", 1)[-1]] = zf.read(n)
+            else:
+                data = json.loads(raw_q.decode("utf-8"))
+        except HTTPException:
+            raise
+        except Exception:
+            raise HTTPException(400, "Soru dosyası geçerli bir JSON/ZIP değil")
         for f in figures:
-            raw = await f.read()
+            figs[f.filename] = await f.read()
+        for name, raw in figs.items():
             if len(raw) > MAX_FIGURE_BYTES:
-                raise HTTPException(400, f"Şekil çok büyük (en fazla 700 KB): {f.filename}")
-            figs[f.filename] = raw
+                raise HTTPException(400, f"Şekil çok büyük (en fazla 700 KB): {name}")
         problems = validate(data, set(figs))
         errors = [p for p in problems if p.startswith("HATA")]
         if errors:

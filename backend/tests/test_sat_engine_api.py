@@ -138,3 +138,18 @@ def test_full_flow():
     assert c.get("/api/sat/admin/attempts").status_code == 401
     rows = c.get("/api/sat/admin/attempts", headers=h).json()
     assert len(rows) == 2
+
+
+def test_zip_import():
+    import io, zipfile
+    c, db = client()
+    bank = make_bank()
+    bank["items"][0]["figure"] = "f1.png"
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("paket/q.json", json.dumps(bank))
+        z.writestr("paket/figures/f1.png", b"\x89PNG")
+    r = c.post("/api/sat/admin/import", headers={"X-Admin-Token": "tok"},
+               files={"questions": ("paket.zip", buf.getvalue())})
+    assert r.status_code == 200, r.text
+    assert r.json()["imported"] == 66

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { adminImport, adminAttempts, adminTests, adminPurge } from "../lib/satApi";
+import { adminImport, adminAttempts, adminTests, adminPurge, adminResetAttempt, adminResendEmail } from "../lib/satApi";
 
 export default function SatAdmin() {
   const [token, setToken] = useState("");
@@ -30,6 +30,13 @@ export default function SatAdmin() {
       setMsg(`${r.deleted_items} soru silindi.`);
       refresh();
     } catch (e) { fail(e); }
+  };
+  const reset = async (r) => {
+    if (!window.confirm(`${r.lead.name} için deneme kaydı silinecek ve yeniden sınav hakkı verilecek. Emin misin?`)) return;
+    try { await adminResetAttempt(token, r.id); refresh(); } catch (e) { fail(e); }
+  };
+  const resend = async (r) => {
+    try { await adminResendEmail(token, r.id); setMsg(`${r.lead.email} adresine yeniden gönderim sıraya alındı.`); setTimeout(refresh, 4000); } catch (e) { fail(e); }
   };
   const refresh = async () => {
     try {
@@ -63,7 +70,7 @@ export default function SatAdmin() {
       <h3 className="mt-4 font-semibold">Denemeler / adaylar ({rows.length})</h3>
       <div className="overflow-auto">
         <table className="mt-2 w-full text-left text-sm">
-          <thead><tr><th>Ad</th><th>E-posta</th><th>Telefon</th><th>Durum</th><th>Toplam</th><th>RW</th><th>Math</th><th>Tarih</th></tr></thead>
+          <thead><tr><th>Ad</th><th>E-posta</th><th>Telefon</th><th>Durum</th><th>Toplam</th><th>RW</th><th>Math</th><th>Tarih</th><th>E-posta</th><th></th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t">
@@ -71,6 +78,11 @@ export default function SatAdmin() {
                 <td>{r.result ? r.result.total_score : "—"}</td>
                 <td>{r.result?.sections?.rw ? r.result.sections.rw.score : "—"}</td>
                 <td>{r.result?.sections?.math ? r.result.sections.math.score : "—"}</td><td>{String(r.created_at).slice(0, 16)}</td>
+                <td>{r.email?.status || "—"}</td>
+                <td className="whitespace-nowrap">
+                  {r.stage === "done" && <button onClick={() => resend(r)} className="mr-2 underline">Yeniden gönder</button>}
+                  <button onClick={() => reset(r)} className="text-red-700 underline">Hakkı sıfırla</button>
+                </td>
               </tr>
             ))}
           </tbody>

@@ -10,14 +10,18 @@ import zipfile
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
-from . import engine
+from . import engine, identity, mailer
 from .validate_questions import SECTION_ORDER, SECTIONS, validate
 
 GRACE_SECONDS = 15
 MAX_FIGURE_BYTES = 700_000
+RESUME_HOURS = 12  # yarım kalan sınava bu süre içinde devam edilebilir
+MAX_ABANDONED = 2  # bırakılıp yeniden başlanabilecek toplam deneme sayısı
+MAX_PER_IP_DAY = 8  # aynı ağdan 24 saatte başlatılabilecek sınav (okul/yurt ağları için cömert)
+CONSENT_VERSION = "kvkk-2026-12"
 SECTION_NAME = {"rw": "Okuma ve Yazma", "math": "Matematik"}
 
 
@@ -25,7 +29,8 @@ class StartPayload(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     email: EmailStr
     phone: str = Field(min_length=5, max_length=40)
-    consent: bool
+    consent: bool  # aydınlatma metnini okudum ve anladım (açık rıza değildir)
+    marketing_consent: bool = False  # isteğe bağlı: ticari elektronik ileti/arama izni (ayrı onay)
     test_id: Optional[str] = None
 
 
@@ -103,23 +108,59 @@ def build_router(db, require_admin) -> APIRouter:
 
     # ---------- Öğrenci uçları ----------
     @r.post("/attempts")
-    async def start_attempt(p: StartPayload):
+    async def start_attempt(p: StartPayload, request: Request):
         if not p.consent:
-            raise HTTPException(400, "Açık rıza gerekli")
+            raise HTTPException(400, {"code": "consent", "message": "Aydınlatma metnini okuduğunu onaylaman gerekiyor."})
+        if not identity.phone_ok(p.phone):
+            raise HTTPException(400, {"code": "phone", "message": "Lütfen geçerli bir telefon numarası gir."})
         test_id = p.test_id
         if not test_id:
             t = await db.sat_tests.find_one({"active": True}, {"_id": 0}, sort=[("imported_at", -1)])
             test_id = (t or {}).get("test_id")
         t = await db.sat_tests.find_one({"test_id": test_id}, {"_id": 0}) if test_id else None
         if not t or not t.get("layout"):
-            raise HTTPException(503, "Şu an aktif bir test yok")
+            raise HTTPException(503, {"code": "no_test", "message": "Şu an aktif bir test yok"})
         stage = first_stage(t["layout"])
         sec, mod = _split(stage)
         if not await module_items(test_id, sec, mod):
-            raise HTTPException(503, "Şu an aktif bir test yok")
+            raise HTTPException(503, {"code": "no_test", "message": "Şu an aktif bir test yok"})
+
+        # Tekrar deneme kontrolü: çerezden bağımsız, e-posta + telefon kimliğiyle sunucuda yapılır.
+        email_n, phone_n = identity.norm_email(str(p.email)), identity.norm_phone(p.phone)
+        ip_h = identity.ip_hash(identity.client_ip(request))
+        seen = {}
+        for field, val in (("email_n", email_n), ("phone_n", phone_n)):
+            for a in await db.sat_attempts.find({field: val}, {"_id": 0, "modules": 0}).to_list(50):
+                seen[a["id"]] = a
+        prior = [a for a in seen.values() if a.get("test_id") == test_id or a.get("stage") == "done"]
+        if any(a.get("stage") == "done" for a in prior):
+            raise HTTPException(409, {"code": "already_taken", "message":
+                "Bu e-posta veya telefon numarasıyla ücretsiz seviye belirleme sınavı daha önce tamamlanmış. "
+                "Sonuç analizin kayıtlı e-posta adresine iletilir. Yeniden hak için bizimle iletişime geçebilirsin."})
+        live_cut = _now().timestamp() - RESUME_HOURS * 3600
+        live = [a for a in prior if _aware(a["created_at"]).timestamp() >= live_cut]
+        for a in live:
+            if a.get("email_n") == email_n and a.get("phone_n") == phone_n:
+                return {"attempt_id": a["id"], "resumed": True}  # yarım kalan sınava devam
+        if live:
+            raise HTTPException(409, {"code": "in_progress", "message":
+                "Bu e-posta veya telefon numarasıyla devam eden bir sınav var. Aynı bilgilerle giriş yaparak devam et."})
+        if len(prior) >= MAX_ABANDONED:
+            raise HTTPException(409, {"code": "limit", "message":
+                "Bu bilgilerle izin verilen deneme hakkı doldu. Lütfen bizimle iletişime geç."})
+        since = _now().timestamp() - 24 * 3600
+        recent_ip = [a for a in await db.sat_attempts.find({"ip_h": ip_h}, {"_id": 0, "modules": 0}).to_list(100)
+                     if _aware(a["created_at"]).timestamp() >= since]
+        if len(recent_ip) >= MAX_PER_IP_DAY:
+            raise HTTPException(429, {"code": "ip_limit", "message":
+                "Bu ağdan kısa sürede çok fazla sınav başlatıldı. Lütfen daha sonra tekrar dene veya bizimle iletişime geç."})
+
         attempt = {
             "id": uuid.uuid4().hex, "test_id": test_id,
-            "lead": {"name": p.name.strip(), "email": str(p.email), "phone": p.phone.strip()},
+            "lead": {"name": p.name.strip(), "email": str(p.email).strip(), "phone": p.phone.strip(),
+                     "marketing_consent": bool(p.marketing_consent)},
+            "email_n": email_n, "phone_n": phone_n, "ip_h": ip_h,
+            "consent_at": _now(), "consent_version": CONSENT_VERSION,
             "stage": stage, "module_started_at": _now(), "created_at": _now(),
             "modules": {}, "result": None,
         }
@@ -171,7 +212,7 @@ def build_router(db, require_admin) -> APIRouter:
         return None
 
     @r.post("/attempts/{aid}/submit")
-    async def submit_module(aid: str, p: SubmitPayload):
+    async def submit_module(aid: str, p: SubmitPayload, bg: BackgroundTasks):
         a = await load_attempt(aid)
         stage = a["stage"]
         if stage == "done":
@@ -228,6 +269,7 @@ def build_router(db, require_admin) -> APIRouter:
                   "section_order": [s for s in SECTION_ORDER if s in sections_out]}
         await db.sat_attempts.update_one({"id": aid}, {"$set": {
             "modules": modules, "stage": "done", "result": result, "completed_at": _now()}})
+        bg.add_task(mailer.deliver_result, db, aid)  # sonuç e-postası arka planda gönderilir
         return {"stage": "done", "result": result}
 
     # ---------- Admin uçları ----------
@@ -303,8 +345,26 @@ def build_router(db, require_admin) -> APIRouter:
 
     @r.get("/admin/attempts", dependencies=[Depends(require_admin)])
     async def list_attempts():
-        rows = await db.sat_attempts.find({}, {"_id": 0, "modules": 0}).sort("created_at", -1).to_list(500)
+        rows = await db.sat_attempts.find({}, {"_id": 0, "modules": 0, "ip_h": 0, "email_n": 0, "phone_n": 0}).sort("created_at", -1).to_list(500)
         return rows
+
+    @r.post("/admin/attempts/{aid}/reset", dependencies=[Depends(require_admin)])
+    async def reset_attempt(aid: str):
+        """Öğrenciye yeniden hak vermek için denemeyi siler (kimlik kaydı da silinir)."""
+        res = await db.sat_attempts.delete_one({"id": aid})
+        if not res.deleted_count:
+            raise HTTPException(404, "Deneme bulunamadı")
+        return {"ok": True}
+
+    @r.post("/admin/attempts/{aid}/resend-email", dependencies=[Depends(require_admin)])
+    async def resend_email(aid: str, bg: BackgroundTasks):
+        a = await load_attempt(aid)
+        if a.get("stage") != "done":
+            raise HTTPException(400, "Bu deneme henüz tamamlanmadı")
+        if not mailer.enabled():
+            raise HTTPException(503, "E-posta sağlayıcısı ayarlı değil (EMAIL_PROVIDER, EMAIL_API_KEY, EMAIL_FROM)")
+        bg.add_task(mailer.deliver_result, db, aid)
+        return {"ok": True}
 
     @r.get("/admin/tests", dependencies=[Depends(require_admin)])
     async def list_tests():

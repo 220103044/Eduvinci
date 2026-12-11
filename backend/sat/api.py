@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import List, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from . import engine, identity, mailer
 from .validate_questions import SECTION_ORDER, SECTIONS, validate
@@ -36,6 +36,17 @@ class StartPayload(BaseModel):
 
 class SubmitPayload(BaseModel):
     answers: dict = {}
+
+    @field_validator("answers")
+    @classmethod
+    def _small(cls, v):
+        if len(v) > 80:
+            raise ValueError("Çok fazla cevap")
+        for k, x in v.items():
+            if len(str(k)) > 40 or (x is not None and (not isinstance(x, str) or len(x) > 40)):
+                raise ValueError("Geçersiz cevap")
+        return v
+
     stage: Optional[str] = None  # istemcinin teslim ettiği aşama; çift gönderimi engeller
 
 
@@ -281,6 +292,8 @@ def build_router(db, require_admin) -> APIRouter:
         try:
             if (questions.filename or "").lower().endswith(".zip"):
                 zf = zipfile.ZipFile(io.BytesIO(raw_q))
+                if sum(i.file_size for i in zf.infolist()) > 60_000_000 or len(zf.infolist()) > 400:
+                    raise HTTPException(400, "ZIP çok büyük")
                 jsons = [n for n in zf.namelist() if n.lower().endswith(".json") and not n.startswith("__MACOSX")]
                 if len(jsons) != 1:
                     raise HTTPException(400, "ZIP içinde tam olarak bir .json dosyası olmalı")

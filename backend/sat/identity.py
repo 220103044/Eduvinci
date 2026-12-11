@@ -38,8 +38,12 @@ def ip_hash(ip: str) -> str:
 
 
 def client_ip(request) -> str:
-    """Render/Vercel arkasında gerçek IP, X-Forwarded-For başlığının ilk değeridir."""
-    xff = request.headers.get("x-forwarded-for", "")
+    """Gerçek istemci IP'si: Cloudflare (Render kenarı) başlığı öncelikli; istemcinin uydurabildiği XFF'e son çare güvenilir."""
+    h = request.headers
+    ip = h.get("cf-connecting-ip") or h.get("true-client-ip")
+    if ip:
+        return ip.strip()
+    xff = h.get("x-forwarded-for", "")
     if xff:
         return xff.split(",")[0].strip()
     return request.client.host if request.client else "unknown"

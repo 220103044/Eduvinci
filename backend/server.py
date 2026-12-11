@@ -21,7 +21,9 @@ mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-app = FastAPI(title="EDUVINCI API")
+_docs = os.environ.get("ENABLE_DOCS") == "1"  # canlıda API şeması/dokümantasyonu kapalı
+app = FastAPI(title="EDUVINCI API", docs_url="/docs" if _docs else None,
+              redoc_url=None, openapi_url="/openapi.json" if _docs else None)
 api_router = APIRouter(prefix="/api")
 
 logger = logging.getLogger(__name__)
@@ -246,6 +248,9 @@ from sat.api import build_router as build_sat_router  # noqa: E402
 api_router.include_router(build_sat_router(db, require_admin))
 
 app.include_router(api_router)
+
+from security import Guard  # noqa: E402
+app.add_middleware(Guard)
 
 app.add_middleware(
     CORSMiddleware,

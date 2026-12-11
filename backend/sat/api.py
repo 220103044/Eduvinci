@@ -1,19 +1,24 @@
-"""SAT simülasyonu API uçları (/api/sat/...)."""
+"""SAT simülasyonu API uçları (/api/sat/...).
+
+Akış (tam sınav): Okuma-Yazma M1 -> Okuma-Yazma M2 (kolay/zor) -> mola -> Matematik M1 -> Matematik M2.
+Her aşama "bölüm:modül" biçiminde adlandırılır (örn. "rw:m1", "math:m2_hard")."""
 import base64
+import io
 import json
 import uuid
+import zipfile
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, EmailStr, Field
 
 from . import engine
-from .validate_questions import validate
+from .validate_questions import SECTION_ORDER, SECTIONS, validate
 
-DEFAULT_MINUTES = 35
 GRACE_SECONDS = 15
 MAX_FIGURE_BYTES = 700_000
+SECTION_NAME = {"rw": "Okuma ve Yazma", "math": "Matematik"}
 
 
 class StartPayload(BaseModel):
@@ -26,36 +31,63 @@ class StartPayload(BaseModel):
 
 class SubmitPayload(BaseModel):
     answers: dict = {}
+    stage: Optional[str] = None  # istemcinin teslim ettiği aşama; çift gönderimi engeller
 
 
 def _now():
     return datetime.now(timezone.utc)
 
 
+def _aware(dt):
+    return dt.replace(tzinfo=timezone.utc) if dt is not None and dt.tzinfo is None else dt
+
+
 def _public_item(it: dict) -> dict:
-    """İstemciye cevap/zorluk bilgisi göndermeyiz."""
+    """İstemciye cevap/zorluk/açıklama bilgisi göndermeyiz."""
     return {
-        "id": it["id"], "position": it["position"], "type": it["type"],
-        "stem": it["stem"], "choices": it.get("choices"),
+        "id": it["id"], "position": it["position"], "type": it["type"], "section": it.get("section", "math"),
+        "passage": it.get("passage"), "stem": it["stem"], "choices": it.get("choices"),
         "figure_data": it.get("figure_data"), "figure_alt": it.get("figure_alt"),
     }
+
+
+def _split(stage: str):
+    if ":" not in stage:  # eski (yalnız Matematik) sürümden kalan oturum
+        raise HTTPException(410, "Bu deneme için soru seti güncellendi. Lütfen yeni bir deneme başlat.")
+    section, module = stage.split(":", 1)
+    return section, module
+
+
+def build_layout(data: dict) -> dict:
+    """Yüklenen dosyadan bölüm düzeni: hangi bölümde hangi modüller var, süre ve yönlendirme ayarı."""
+    cfg = data.get("sections") or {}
+    legacy_minutes = data.get("duration_minutes")
+    layout = {}
+    for sec in SECTION_ORDER:
+        mods = sorted({it["module"] for it in data["items"] if it.get("section", "math") == sec})
+        if not mods:
+            continue
+        c = cfg.get(sec) or {}
+        minutes = c.get("minutes") or (legacy_minutes if sec == "math" and legacy_minutes else SECTIONS[sec]["minutes"])
+        layout[sec] = {"modules": mods, "minutes": int(minutes), "route": c.get("route") or {}}
+    return layout
 
 
 def build_router(db, require_admin) -> APIRouter:
     r = APIRouter(prefix="/sat", tags=["sat"])
 
-    async def module_items(test_id: str, module: str) -> List[dict]:
-        rows = await db.sat_items.find({"test_id": test_id, "module": module}, {"_id": 0}).to_list(100)
+    async def get_test(test_id: str) -> dict:
+        t = await db.sat_tests.find_one({"test_id": test_id}, {"_id": 0})
+        if not t or not t.get("layout"):
+            raise HTTPException(410, "Bu deneme için soru seti güncellendi. Lütfen yeni bir deneme başlat.")
+        return t
+
+    async def module_items(test_id: str, section: str, module: str) -> List[dict]:
+        rows = await db.sat_items.find({"test_id": test_id, "section": section, "module": module}, {"_id": 0}).to_list(200)
         return sorted(rows, key=lambda x: x["position"])
 
-    async def module_minutes(test_id: str) -> int:
-        t = await db.sat_tests.find_one({"test_id": test_id}, {"_id": 0})
-        return int((t or {}).get("duration_minutes", DEFAULT_MINUTES))
-
     def remaining(attempt: dict, minutes: int) -> int:
-        started = attempt["module_started_at"]
-        if started.tzinfo is None:
-            started = started.replace(tzinfo=timezone.utc)
+        started = _aware(attempt["module_started_at"])
         left = minutes * 60 - (_now() - started).total_seconds()
         return max(0, int(left))
 
@@ -64,6 +96,10 @@ def build_router(db, require_admin) -> APIRouter:
         if not a:
             raise HTTPException(404, "Oturum bulunamadı")
         return a
+
+    def first_stage(layout: dict) -> str:
+        sec = next(s for s in SECTION_ORDER if s in layout)
+        return f"{sec}:m1"
 
     # ---------- Öğrenci uçları ----------
     @r.post("/attempts")
@@ -74,13 +110,18 @@ def build_router(db, require_admin) -> APIRouter:
         if not test_id:
             t = await db.sat_tests.find_one({"active": True}, {"_id": 0}, sort=[("imported_at", -1)])
             test_id = (t or {}).get("test_id")
-        if not test_id or not await module_items(test_id, "m1"):
+        t = await db.sat_tests.find_one({"test_id": test_id}, {"_id": 0}) if test_id else None
+        if not t or not t.get("layout"):
+            raise HTTPException(503, "Şu an aktif bir test yok")
+        stage = first_stage(t["layout"])
+        sec, mod = _split(stage)
+        if not await module_items(test_id, sec, mod):
             raise HTTPException(503, "Şu an aktif bir test yok")
         attempt = {
             "id": uuid.uuid4().hex, "test_id": test_id,
             "lead": {"name": p.name.strip(), "email": str(p.email), "phone": p.phone.strip()},
-            "stage": "m1", "module_started_at": _now(), "created_at": _now(),
-            "m1": None, "m2": None, "result": None,
+            "stage": stage, "module_started_at": _now(), "created_at": _now(),
+            "modules": {}, "result": None,
         }
         await db.sat_attempts.insert_one(dict(attempt))
         return {"attempt_id": attempt["id"]}
@@ -90,15 +131,44 @@ def build_router(db, require_admin) -> APIRouter:
         a = await load_attempt(aid)
         if a["stage"] == "done":
             return {"stage": "done", "result": a["result"]}
-        minutes = await module_minutes(a["test_id"])
-        if a.get("module_started_at") is None:  # Modül 2 süresi, öğrenci başlatınca işler
-            a["module_started_at"] = _now()
-            await db.sat_attempts.update_one({"id": aid}, {"$set": {"module_started_at": a["module_started_at"]}})
-        items = await module_items(a["test_id"], a["stage"])
-        return {
-            "stage": a["stage"], "minutes": minutes, "remaining_s": remaining(a, minutes),
-            "student": a["lead"]["name"], "items": [_public_item(i) for i in items],
-        }
+        test = await get_test(a["test_id"])
+        section, module = _split(a["stage"])
+        minutes = test["layout"][section]["minutes"]
+        items = await module_items(a["test_id"], section, module)
+        if not items:
+            raise HTTPException(410, "Bu deneme için soru seti güncellendi. Lütfen yeni bir deneme başlat.")
+        base = {"stage": a["stage"], "section": section, "section_name": SECTION_NAME[section],
+                "module_no": 1 if module == "m1" else 2, "minutes": minutes, "n_items": len(items)}
+        if a.get("module_started_at") is None:  # sıradaki modül: süre öğrenci "başlat" deyince işler
+            first_sec = next(s for s in SECTION_ORDER if s in test["layout"])
+            return {**base, "waiting": True,
+                    "after_break": module == "m1" and section != first_sec,
+                    "break_minutes": test.get("break_minutes", 10)}
+        return {**base, "waiting": False, "remaining_s": remaining(a, minutes),
+                "student": a["lead"]["name"], "items": [_public_item(i) for i in items]}
+
+    @r.post("/attempts/{aid}/begin")
+    async def begin_module(aid: str):
+        a = await load_attempt(aid)
+        if a["stage"] != "done" and a.get("module_started_at") is None:
+            await db.sat_attempts.update_one({"id": aid, "module_started_at": None},
+                                             {"$set": {"module_started_at": _now()}})
+        return {"ok": True}
+
+    def next_stage(layout: dict, section: str, module: str, route: Optional[str]) -> Optional[str]:
+        """Bu modülden sonra gelen aşama; sınav bittiyse None."""
+        if module == "m1":
+            mods = layout[section]["modules"]
+            if "m2" in mods:
+                return f"{section}:m2"
+            cands = [m for m in ("m2_easy", "m2_hard") if m in mods]
+            if cands:
+                return f"{section}:{route if route in cands else cands[0]}"
+        idx = SECTION_ORDER.index(section)
+        for s in SECTION_ORDER[idx + 1:]:
+            if s in layout:
+                return f"{s}:m1"
+        return None
 
     @r.post("/attempts/{aid}/submit")
     async def submit_module(aid: str, p: SubmitPayload):
@@ -106,54 +176,68 @@ def build_router(db, require_admin) -> APIRouter:
         stage = a["stage"]
         if stage == "done":
             return {"stage": "done", "result": a["result"]}
-        items = await module_items(a["test_id"], stage)
-        minutes = await module_minutes(a["test_id"])
-        started = a.get("module_started_at")
-        late = False
-        if started is not None:
-            if started.tzinfo is None:
-                started = started.replace(tzinfo=timezone.utc)
-            late = (_now() - started).total_seconds() > minutes * 60 + GRACE_SECONDS
+        if p.stage and p.stage != stage:  # aynı modül ikinci kez gönderildi: sonraki modülü yanlışlıkla notlama
+            return {"stage": stage, "section_done": False, "duplicate": True}
+        test = await get_test(a["test_id"])
+        layout = test["layout"]
+        section, module = _split(stage)
+        items = await module_items(a["test_id"], section, module)
+        minutes = layout[section]["minutes"]
+        started = _aware(a.get("module_started_at"))
+        late = bool(started is not None and (_now() - started).total_seconds() > minutes * 60 + GRACE_SECONDS)
         graded = [(it, engine.is_correct(it, p.answers.get(it["id"]))) for it in items]
         record = {"answers": p.answers, "correct": sum(1 for _, ok in graded if ok),
                   "total": len(graded), "late": late, "submitted_at": _now()}
+        modules = dict(a.get("modules") or {})
+        modules[stage.replace(":", "_")] = record
 
-        if stage == "m1":
+        route = None
+        if module == "m1":
             theta, _ = engine.estimate_theta(graded)
             record["theta"] = round(theta, 3)
-            nxt = engine.route_module2(theta)
-            if not await module_items(a["test_id"], nxt):
-                alt = "m2_easy" if nxt == "m2_hard" else "m2_hard"
-                nxt = alt if await module_items(a["test_id"], alt) else None
-            if nxt:
-                await db.sat_attempts.update_one({"id": aid}, {"$set": {
-                    "m1": record, "stage": nxt, "module_started_at": None}})
-                return {"stage": nxt}
-            responses = graded
-            route = None
-        else:
-            m1_items = await module_items(a["test_id"], "m1")
-            m1_answers = (a.get("m1") or {}).get("answers", {})
-            responses = [(it, engine.is_correct(it, m1_answers.get(it["id"]))) for it in m1_items] + graded
-            route = "hard" if stage == "m2_hard" else "easy"
+            hard_min = (layout[section].get("route") or {}).get("hard_min_correct")
+            route = engine.route_module2(theta, record["correct"], hard_min)
+        nxt = next_stage(layout, section, module, route)
 
-        summary = engine.score_summary(responses)
-        result = {**summary, "route": route, "domains": engine.domain_breakdown(responses),
-                  "correct": sum(1 for _, ok in responses if ok), "total": len(responses)}
+        if nxt:
+            await db.sat_attempts.update_one({"id": aid}, {"$set": {
+                "modules": modules, "stage": nxt, "module_started_at": None}})
+            nsec, _ = _split(nxt)
+            return {"stage": nxt, "section_done": nsec != section}
+
+        # Sınav bitti: her bölüm için puan hesapla
+        sections_out = {}
+        for sec in [s for s in SECTION_ORDER if s in layout]:
+            responses = []
+            used = []
+            for mod in layout[sec]["modules"]:
+                rec = modules.get(f"{sec}_{mod}")
+                if rec is None:
+                    continue
+                its = await module_items(a["test_id"], sec, mod)
+                responses += [(it, engine.is_correct(it, rec["answers"].get(it["id"]))) for it in its]
+                used.append(mod)
+            summary = engine.score_summary(responses)
+            m2 = next((m for m in used if m != "m1"), None)
+            sections_out[sec] = {
+                **summary, "name": SECTION_NAME[sec], "domains": engine.domain_breakdown(responses),
+                "correct": sum(1 for _, ok in responses if ok), "total": len(responses),
+                "route": {"m2_hard": "hard", "m2_easy": "easy"}.get(m2),
+            }
+        result = {**engine.combine_sections(sections_out), "sections": sections_out,
+                  "section_order": [s for s in SECTION_ORDER if s in sections_out]}
         await db.sat_attempts.update_one({"id": aid}, {"$set": {
-            "m2": record if stage != "m1" else None, "m1": a["m1"] or record,
-            "stage": "done", "result": result, "completed_at": _now()}})
+            "modules": modules, "stage": "done", "result": result, "completed_at": _now()}})
         return {"stage": "done", "result": result}
 
     # ---------- Admin uçları ----------
     @r.post("/admin/import", dependencies=[Depends(require_admin)])
-    async def import_bank(questions: UploadFile = File(...), figures: List[UploadFile] = File(default=[])):
+    async def import_bank(questions: UploadFile = File(...), figures: List[UploadFile] = File(default=[]),
+                          replace_all: bool = Form(False)):
         raw_q = await questions.read()
         figs = {}
         try:
             if (questions.filename or "").lower().endswith(".zip"):
-                import io
-                import zipfile
                 zf = zipfile.ZipFile(io.BytesIO(raw_q))
                 jsons = [n for n in zf.namelist() if n.lower().endswith(".json") and not n.startswith("__MACOSX")]
                 if len(jsons) != 1:
@@ -177,27 +261,61 @@ def build_router(db, require_admin) -> APIRouter:
         errors = [p for p in problems if p.startswith("HATA")]
         if errors:
             raise HTTPException(422, {"errors": errors})
+
         test_id = data["test_id"]
+        ids = []
         for it in data["items"]:
             doc = {k: v for k, v in it.items() if k != "figure"}
-            doc.update({"test_id": test_id, "is_pretest": bool(it.get("is_pretest"))})
+            doc.update({"test_id": test_id, "section": it.get("section", "math"),
+                        "is_pretest": bool(it.get("is_pretest"))})
             if it.get("figure"):
                 doc["figure_data"] = "data:image/png;base64," + base64.b64encode(figs[it["figure"]]).decode()
             await db.sat_items.update_one({"test_id": test_id, "id": it["id"]}, {"$set": doc}, upsert=True)
+            ids.append(it["id"])
+        # Aynı test yeniden yüklenirse dosyada olmayan eski sorular silinir (temiz değişim)
+        await db.sat_items.delete_many({"test_id": test_id, "id": {"$nin": ids}})
+        layout = build_layout(data)
         await db.sat_tests.update_one({"test_id": test_id}, {"$set": {
-            "test_id": test_id, "author": data.get("author"), "active": True,
-            "duration_minutes": int(data.get("duration_minutes", DEFAULT_MINUTES)),
+            "test_id": test_id, "title": data.get("title") or test_id, "author": data.get("author"),
+            "active": True, "layout": layout, "break_minutes": int(data.get("break_minutes", 10)),
             "imported_at": _now()}}, upsert=True)
-        return {"imported": len(data["items"]), "test_id": test_id,
-                "warnings": [p for p in problems if p.startswith("UYARI")]}
+        removed = 0
+        if replace_all:
+            removed = len(await db.sat_tests.find({"test_id": {"$ne": test_id}}, {"_id": 0, "test_id": 1}).to_list(1000))
+            await db.sat_items.delete_many({"test_id": {"$ne": test_id}})
+            await db.sat_tests.delete_many({"test_id": {"$ne": test_id}})
+        else:
+            await db.sat_tests.update_many({"test_id": {"$ne": test_id}}, {"$set": {"active": False}})
+        counts = {f"{s}:{m}": sum(1 for it in data["items"] if it.get("section", "math") == s and it["module"] == m)
+                  for s in layout for m in layout[s]["modules"]}
+        return {"imported": len(data["items"]), "test_id": test_id, "counts": counts,
+                "removed_other_tests": removed, "warnings": [p for p in problems if p.startswith("UYARI")]}
+
+    @r.post("/admin/purge", dependencies=[Depends(require_admin)])
+    async def purge_questions(confirm: str = ""):
+        """Tüm soru setlerini siler. Aday kayıtları (sat_attempts) SİLİNMEZ."""
+        if confirm != "SIL":
+            raise HTTPException(400, "Onay için confirm=SIL gerekli")
+        n_items = len(await db.sat_items.find({}, {"_id": 0, "id": 1}).to_list(100000))
+        await db.sat_items.delete_many({})
+        await db.sat_tests.delete_many({})
+        return {"deleted_items": n_items}
 
     @r.get("/admin/attempts", dependencies=[Depends(require_admin)])
     async def list_attempts():
-        rows = await db.sat_attempts.find({}, {"_id": 0, "m1.answers": 0, "m2.answers": 0}).sort("created_at", -1).to_list(500)
+        rows = await db.sat_attempts.find({}, {"_id": 0, "modules": 0}).sort("created_at", -1).to_list(500)
         return rows
 
     @r.get("/admin/tests", dependencies=[Depends(require_admin)])
     async def list_tests():
-        return await db.sat_tests.find({}, {"_id": 0}).sort("imported_at", -1).to_list(50)
+        tests = await db.sat_tests.find({}, {"_id": 0}).sort("imported_at", -1).to_list(50)
+        for t in tests:
+            rows = await db.sat_items.find({"test_id": t["test_id"]}, {"_id": 0, "section": 1, "module": 1}).to_list(2000)
+            counts = {}
+            for x in rows:
+                k = f"{x.get('section', 'math')}:{x['module']}"
+                counts[k] = counts.get(k, 0) + 1
+            t["counts"] = counts
+        return tests
 
     return r

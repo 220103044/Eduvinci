@@ -1,5 +1,7 @@
 # Soru yükleme rehberi (hocalar için)
 
+> **Tam sınav (şema 1.1):** Okuma-Yazma (`"section": "rw"`, modül başına 27 soru, 32 dk) ve Matematik (`"section": "math"`, modül başına 22 soru, 35 dk) aynı dosyada yüklenir. Okuma-Yazma sorularında metin `passage` alanına, soru kökü `stem` alanına yazılır; boşluk `______`, altı çizili kısım `<u>...</u>`, kalın `**...**`, madde işareti `• ` ile gösterilir. Okuma-Yazma'da yalnız `mcq` olur ve alanlar `craft_and_structure`, `information_and_ideas`, `standard_english_conventions`, `expression_of_ideas`'dır. Matematikte herkes aynı Modül 2'yi çözecekse modül adı `m2` (sabit) olur; zor/kolay ayrımı için `m2_easy`/`m2_hard` kullanılır. Bölüm süresi ve Okuma-Yazma yönlendirme eşiği dosyanın başındaki `sections` ayarından gelir. Aşağıdaki anlatım Matematik içindir; `section` yazılmayan sorular Matematik sayılır (şema 1.0 hâlâ geçerli).
+
 Her test için **tek bir .json dosyası** ve şekiller için **figures/** klasörü hazırlanır. `soru_sablonu.json` dosyasındaki örnekleri kopyalayıp doldurun.
 
 ## Bir modül = 22 soru

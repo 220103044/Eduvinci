@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { adminImport, adminAttempts, adminTests } from "../lib/satApi";
+import { adminImport, adminAttempts, adminTests, adminPurge } from "../lib/satApi";
 
 export default function SatAdmin() {
   const [token, setToken] = useState("");
@@ -8,6 +8,7 @@ export default function SatAdmin() {
   const [msg, setMsg] = useState("");
   const [rows, setRows] = useState([]);
   const [tests, setTests] = useState([]);
+  const [replaceAll, setReplaceAll] = useState(true);
 
   const fail = (e) => {
     const d = e?.response?.data?.detail;
@@ -16,8 +17,17 @@ export default function SatAdmin() {
   const upload = async () => {
     setMsg("Yükleniyor…");
     try {
-      const r = await adminImport(token, q, Array.from(figs));
-      setMsg(`Yüklendi: ${r.test_id} · ${r.imported} soru${r.warnings?.length ? "\n" + r.warnings.join("\n") : ""}`);
+      const r = await adminImport(token, q, Array.from(figs), replaceAll);
+      const counts = Object.entries(r.counts || {}).map(([k, v]) => `${k}: ${v}`).join(" · ");
+      setMsg(`Yüklendi: ${r.test_id} · ${r.imported} soru\n${counts}${r.removed_other_tests ? `\nSilinen eski test sayısı: ${r.removed_other_tests}` : ""}${r.warnings?.length ? "\n" + r.warnings.join("\n") : ""}`);
+      refresh();
+    } catch (e) { fail(e); }
+  };
+  const purge = async () => {
+    if (!window.confirm("TÜM soru setleri silinecek (aday kayıtları silinmez). Emin misin?")) return;
+    try {
+      const r = await adminPurge(token);
+      setMsg(`${r.deleted_items} soru silindi.`);
       refresh();
     } catch (e) { fail(e); }
   };
@@ -37,21 +47,30 @@ export default function SatAdmin() {
         <p className="text-xs text-slate-500">Tek bir .zip yükleyebilirsin (içinde soru .json + şekil PNG’leri), ya da .json ve PNG’leri ayrı seç.</p>
         <input type="file" accept=".json,.zip" onChange={(e) => setQ(e.target.files[0])} className="mt-2 block" />
         <input type="file" accept="image/png" multiple onChange={(e) => setFigs(e.target.files)} className="mt-2 block" />
+        <label className="mt-3 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={replaceAll} onChange={(e) => setReplaceAll(e.target.checked)} />
+          Yüklemeden önce eski tüm soru setlerini sil (aday kayıtları silinmez)
+        </label>
         <button disabled={!q || !token} onClick={upload} className="mt-3 rounded bg-blue-700 px-4 py-1 text-white disabled:opacity-40">Yükle</button>
+        <button disabled={!token} onClick={purge} className="ml-3 mt-3 rounded border border-red-600 px-4 py-1 text-red-700 disabled:opacity-40">Tüm soruları sil</button>
         <pre className="mt-2 whitespace-pre-wrap text-sm text-red-700">{msg}</pre>
       </div>
       <button disabled={!token} onClick={refresh} className="mt-6 rounded border px-4 py-1">Listeyi yenile</button>
       <h3 className="mt-4 font-semibold">Testler ({tests.length})</h3>
-      <ul className="text-sm">{tests.map((t) => <li key={t.test_id}>{t.test_id} · {t.duration_minutes} dk · {t.author}</li>)}</ul>
+      <ul className="text-sm">{tests.map((t) => (
+        <li key={t.test_id}>{t.test_id} · {t.active ? "AKTİF" : "pasif"} · {Object.entries(t.counts || {}).map(([k, v]) => `${k}=${v}`).join(", ")}</li>
+      ))}</ul>
       <h3 className="mt-4 font-semibold">Denemeler / adaylar ({rows.length})</h3>
       <div className="overflow-auto">
         <table className="mt-2 w-full text-left text-sm">
-          <thead><tr><th>Ad</th><th>E-posta</th><th>Telefon</th><th>Durum</th><th>Skor</th><th>Tarih</th></tr></thead>
+          <thead><tr><th>Ad</th><th>E-posta</th><th>Telefon</th><th>Durum</th><th>Toplam</th><th>RW</th><th>Math</th><th>Tarih</th></tr></thead>
           <tbody>
             {rows.map((r) => (
               <tr key={r.id} className="border-t">
                 <td>{r.lead.name}</td><td>{r.lead.email}</td><td>{r.lead.phone}</td><td>{r.stage}</td>
-                <td>{r.result ? r.result.score : "—"}</td><td>{String(r.created_at).slice(0, 16)}</td>
+                <td>{r.result ? r.result.total_score : "—"}</td>
+                <td>{r.result?.sections?.rw ? r.result.sections.rw.score : "—"}</td>
+                <td>{r.result?.sections?.math ? r.result.sections.math.score : "—"}</td><td>{String(r.created_at).slice(0, 16)}</td>
               </tr>
             ))}
           </tbody>

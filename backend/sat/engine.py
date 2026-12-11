@@ -1,4 +1,4 @@
-"""SAT Math simülasyonu: puanlama ve Modül 2 yönlendirme motoru.
+"""SAT simülasyonu (Okuma-Yazma + Matematik): puanlama ve Modül 2 yönlendirme motoru.
 
 Model: 3PL IRT (D=1.7), EAP tahmini, N(0,1) önsel dağılım.
 Soru parametreleri: başlangıçta hocanın zorluk etiketinden türetilir
@@ -53,7 +53,11 @@ def estimate_theta(responses):
     return mean, math.sqrt(var)
 
 
-def route_module2(theta_m1: float) -> str:
+def route_module2(theta_m1: float, correct_m1=None, hard_min_correct=None) -> str:
+    """Modül 2 sürümü. Öğretmenin eşiği varsa (ör. RW: 27 sorudan >=18 doğru -> zor) o kullanılır,
+    yoksa Modül 1 sonrası IRT tahminine (theta) bakılır."""
+    if hard_min_correct is not None and correct_m1 is not None:
+        return "m2_hard" if correct_m1 >= hard_min_correct else "m2_easy"
     return "m2_hard" if theta_m1 >= ROUTE_THETA else "m2_easy"
 
 
@@ -66,6 +70,11 @@ def score_summary(responses):
     theta, sd = estimate_theta(responses)
     score = to_scaled(theta)
     margin = max(20, int(round(SCALE_SLOPE * sd / 10) * 10))
+    scored = [ok for it, ok in responses if not it.get("is_pretest")]
+    if scored and all(scored):      # hiç yanlış yok: gerçek sınavdaki gibi tavan puan
+        score = 800
+    elif scored and not any(scored):  # hiç doğru yok: taban puan
+        score = 200
     return {"theta": round(theta, 3), "score": score,
             "low": max(200, score - margin), "high": min(800, score + margin)}
 
@@ -79,3 +88,16 @@ def domain_breakdown(responses):
         d["total"] += 1
         d["correct"] += 1 if ok else 0
     return out
+
+
+def combine_sections(section_results: dict):
+    """Bölüm puanlarını (her biri 200-800) toplar. Tek bölüm varsa 200-800, iki bölümde 400-1600."""
+    if not section_results:
+        return {"total_score": None, "total_low": None, "total_high": None, "max_score": None}
+    vals = list(section_results.values())
+    return {
+        "total_score": sum(v["score"] for v in vals),
+        "total_low": sum(v["low"] for v in vals),
+        "total_high": sum(v["high"] for v in vals),
+        "max_score": 800 * len(vals),
+    }

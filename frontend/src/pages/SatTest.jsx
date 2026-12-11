@@ -382,7 +382,7 @@ function Waiting({ data, onBegin, busy }) {
   );
 }
 
-export default function SatTest() {
+function SatTestInner() {
   const [phase, setPhase] = useState("loading"); // intro | module | between | result
   const [attemptId, setAttemptId] = useState(null);
   const [data, setData] = useState(null);
@@ -392,7 +392,12 @@ export default function SatTest() {
 
   const load = useCallback(async (id) => {
     const d = await getModule(id);
-    if (d.stage === "done") { setResult(d.result); setPhase("result"); return; }
+    if (d.stage === "done") {
+      // eski sürümden kalan (bölümsüz) sonuç: hatırlanan denemeyi bırakıp baştan başlat
+      if (!d.result || !d.result.sections) { safe.del(LS); setPhase("intro"); return; }
+      setResult(d.result); setPhase("result"); return;
+    }
+    if (!d.stage || !String(d.stage).includes(":")) { safe.del(LS); setPhase("intro"); return; }
     setData(d); setPhase(d.waiting ? "between" : "module");
   }, []);
 
@@ -432,4 +437,23 @@ export default function SatTest() {
   if (phase === "between") return <Waiting data={data} onBegin={begin} busy={busy} />;
   if (phase === "result") return <Result result={result} />;
   return <ModuleView key={data.stage} attemptId={attemptId} data={data} onSubmitted={onSubmitted} />;
+}
+
+class Boundary extends React.Component {
+  constructor(props) { super(props); this.state = { err: false }; }
+  static getDerivedStateFromError() { return { err: true }; }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <div className="mx-auto max-w-md px-4 py-20 text-center">
+        <h2 className="text-xl font-bold">Bir sorun oluştu</h2>
+        <p className="mt-2 text-slate-600">Sayfayı yeniden başlatalım. Devam eden bir denemen varsa yeni bir deneme başlatman gerekebilir.</p>
+        <button onClick={() => { safe.del(LS); window.location.reload(); }} className="mt-6 rounded bg-blue-700 px-6 py-3 font-semibold text-white">Yeniden başlat</button>
+      </div>
+    );
+  }
+}
+
+export default function SatTest() {
+  return <Boundary><SatTestInner /></Boundary>;
 }

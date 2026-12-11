@@ -57,7 +57,7 @@ export default function Home() {
               <Link to="/iletisim" className="ev-btn-primary" data-testid={HOME.heroCtaConsult}>
                 {t("hero.ctaPrimary")} <ArrowUpRight size={16} strokeWidth={1.5} />
               </Link>
-              <Link to="/webinar" className="ev-btn-secondary" data-testid={HOME.heroCtaWebinar}>
+              <Link to="/sat-deneme" className="ev-btn-secondary" data-testid={HOME.heroCtaWebinar}>
                 {t("hero.ctaSecondary")} <ArrowUpRight size={16} strokeWidth={1.5} />
               </Link>
             </div>

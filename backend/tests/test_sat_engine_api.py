@@ -1,6 +1,7 @@
 """SAT motoru + API uçtan uca testi (sahte bellek içi veritabanı, ağ yok)."""
 import io
 import json
+import types
 import sys
 import zipfile
 from pathlib import Path
@@ -68,6 +69,12 @@ class Col:
                 d.update(upd["$set"])
     async def delete_many(self, q):
         self.docs = [d for d in self.docs if not _match(d, q)]
+    async def delete_one(self, q):
+        for i, d in enumerate(self.docs):
+            if _match(d, q):
+                del self.docs[i]
+                return types.SimpleNamespace(deleted_count=1)
+        return types.SimpleNamespace(deleted_count=0)
 
 
 class DB:
@@ -133,6 +140,13 @@ def upload(c, bank, **extra):
 
 
 LEAD = {"name": "Ali Veli", "email": "a@b.co", "phone": "5551234567", "consent": True}
+_N = [0]
+
+
+def nl(**kw):
+    """Her çağrıda farklı kimlik (tekrar deneme engeli testlerden etkilenmesin)."""
+    _N[0] += 1
+    return {**LEAD, "email": f"ogr{_N[0]}@gmail.com", "phone": f"555{_N[0]:07d}", **kw}
 
 
 def ans_for(items, n_right):
@@ -237,7 +251,7 @@ def test_full_exam_flow_and_scoring():
     assert body["counts"] == {"rw:m1": 27, "rw:m2_easy": 27, "rw:m2_hard": 27, "math:m1": 22, "math:m2": 22}
 
     assert c.post("/api/sat/attempts", json={**LEAD, "consent": False}).status_code == 400
-    aid = c.post("/api/sat/attempts", json=LEAD).json()["attempt_id"]
+    aid = c.post("/api/sat/attempts", json=nl()).json()["attempt_id"]
 
     m = c.get(f"/api/sat/attempts/{aid}/module").json()
     assert m["stage"] == "rw:m1" and m["section"] == "rw" and len(m["items"]) == 27 and not m["waiting"]
@@ -274,7 +288,7 @@ def test_full_exam_flow_and_scoring():
     assert again["stage"] == "done" and again["result"]["total_score"] == top
 
     # zayıf öğrenci -> kolay M2, düşük toplam
-    aid2 = c.post("/api/sat/attempts", json=LEAD).json()["attempt_id"]
+    aid2 = c.post("/api/sat/attempts", json=nl()).json()["attempt_id"]
     _, s = play_module(c, aid2, 0)
     assert s["stage"] == "rw:m2_easy"
     play_module(c, aid2, 0); play_module(c, aid2, 0)
@@ -292,16 +306,16 @@ def test_full_exam_flow_and_scoring():
 def test_rw_cutoff_boundary():
     c, _ = client()
     assert upload(c, make_full()).status_code == 200
-    a17 = c.post("/api/sat/attempts", json=LEAD).json()["attempt_id"]
+    a17 = c.post("/api/sat/attempts", json=nl()).json()["attempt_id"]
     assert play_module(c, a17, 17)[1]["stage"] == "rw:m2_easy"
-    a18 = c.post("/api/sat/attempts", json=LEAD).json()["attempt_id"]
+    a18 = c.post("/api/sat/attempts", json=nl()).json()["attempt_id"]
     assert play_module(c, a18, 18)[1]["stage"] == "rw:m2_hard"
 
 
 def test_duplicate_submit_is_ignored():
     c, _ = client()
     assert upload(c, make_full()).status_code == 200
-    aid = c.post("/api/sat/attempts", json=LEAD).json()["attempt_id"]
+    aid = c.post("/api/sat/attempts", json=nl()).json()["attempt_id"]
     m, s = play_module(c, aid, 27)
     assert s["stage"] == "rw:m2_hard"
     # aynı (artık bitmiş) modül tekrar gönderilirse sonraki modül notlanmaz
@@ -314,7 +328,7 @@ def test_math_only_legacy_file():
     c, _ = client()
     r = upload(c, make_math_only())
     assert r.status_code == 200, r.text
-    aid = c.post("/api/sat/attempts", json=LEAD).json()["attempt_id"]
+    aid = c.post("/api/sat/attempts", json=nl()).json()["attempt_id"]
     m, s = play_module(c, aid, 22)
     assert m["stage"] == "math:m1" and s["stage"] == "math:m2_hard"
     _, s = play_module(c, aid, 22)
@@ -325,7 +339,7 @@ def test_math_only_legacy_file():
 def test_replace_all_removes_old_questions_but_keeps_attempts():
     c, db = client()
     assert upload(c, make_math_only("OLD")).status_code == 200
-    old_aid = c.post("/api/sat/attempts", json=LEAD).json()["attempt_id"]
+    old_aid = c.post("/api/sat/attempts", json=nl()).json()["attempt_id"]
     assert len(db.sat_items.docs) == 66
 
     r = upload(c, make_full("NEW"), replace_all="true")
@@ -335,7 +349,7 @@ def test_replace_all_removes_old_questions_but_keeps_attempts():
     assert len(db.sat_attempts.docs) == 1                      # aday kaydı durur
     # eski testin yarım kalan denemesi nazikçe reddedilir, yeni deneme yeni testi alır
     assert c.get(f"/api/sat/attempts/{old_aid}/module").status_code == 410
-    assert c.post("/api/sat/attempts", json=LEAD).status_code == 200
+    assert c.post("/api/sat/attempts", json=nl()).status_code == 200
     # aynı test yeniden yüklenince dosyada olmayan eski sorular silinir
     smaller = make_full("NEW")
     smaller["items"] = [i for i in smaller["items"] if not (i["section"] == "math" and i["module"] == "m2" and i["position"] == 22)]
@@ -349,20 +363,20 @@ def test_without_replace_old_tests_are_deactivated():
     upload(c, make_full("NEW"))
     act = {t["test_id"]: t["active"] for t in db.sat_tests.docs}
     assert act == {"OLD": False, "NEW": True}
-    aid = c.post("/api/sat/attempts", json=LEAD).json()["attempt_id"]
+    aid = c.post("/api/sat/attempts", json=nl()).json()["attempt_id"]
     assert c.get(f"/api/sat/attempts/{aid}/module").json()["section"] == "rw"
 
 
 def test_purge_requires_confirmation():
     c, db = client()
     upload(c, make_full())
-    c.post("/api/sat/attempts", json=LEAD)
+    c.post("/api/sat/attempts", json=nl())
     assert c.post("/api/sat/admin/purge", headers=H).status_code == 400
     assert c.post("/api/sat/admin/purge").status_code == 401
     r = c.post("/api/sat/admin/purge?confirm=SIL", headers=H)
     assert r.status_code == 200 and r.json()["deleted_items"] == 27 * 3 + 44
     assert db.sat_items.docs == [] and db.sat_tests.docs == [] and len(db.sat_attempts.docs) == 1
-    assert c.post("/api/sat/attempts", json=LEAD).status_code == 503
+    assert c.post("/api/sat/attempts", json=nl()).status_code == 503
 
 
 def test_zip_import_with_figure():
@@ -381,3 +395,96 @@ def test_zip_import_with_figure():
     # şekil eksikse hata
     r = c.post("/api/sat/admin/import", headers=H, files={"questions": ("q.json", json.dumps(bank))})
     assert r.status_code == 422
+
+
+def finish_exam(c, aid):
+    """Tüm modülleri boş cevaplarla bitirir (kimlik testleri için)."""
+    for _ in range(10):
+        m = c.get(f"/api/sat/attempts/{aid}/module").json()
+        if m.get("stage") == "done":
+            return m
+        if m.get("waiting"):
+            c.post(f"/api/sat/attempts/{aid}/begin")
+        r = c.post(f"/api/sat/attempts/{aid}/submit", json={"answers": {}, "stage": m["stage"]}).json()
+        if r.get("stage") == "done":
+            return r
+    raise AssertionError("sınav bitmedi")
+
+
+def test_repeat_block_by_identity_not_cookie():
+    c, db = client()
+    c.post("/api/sat/admin/import", headers=H, files={"questions": ("t.json", json.dumps(make_full()), "application/json")})
+    lead = {**LEAD, "email": "Tan.Ali+x@gmail.com", "phone": "0555 111 22 33"}
+    aid = c.post("/api/sat/attempts", json=lead).json()["attempt_id"]
+    # yarım kalan sınav: aynı bilgilerle devam eder
+    again = c.post("/api/sat/attempts", json=lead).json()
+    assert again["attempt_id"] == aid and again["resumed"] is True
+    # yalnız e-posta aynı, telefon farklı -> devam eden sınav var, yeni başlatılamaz
+    r = c.post("/api/sat/attempts", json={**lead, "phone": "5559998877"})
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "in_progress"
+    finish_exam(c, aid)
+    # tamamlandıktan sonra: gmail noktası/+etiket ve telefon biçimi değişse de engellenir
+    for variant in ({"email": "tanali@GMAIL.com"}, {"phone": "+90 555 111 22 33"},
+                    {"email": "baska@x.com", "phone": "905551112233"}):
+        r = c.post("/api/sat/attempts", json={**lead, **variant})
+        assert r.status_code == 409 and r.json()["detail"]["code"] == "already_taken", variant
+    # tamamen farklı kişi başlayabilir
+    assert c.post("/api/sat/attempts", json=nl()).status_code == 200
+    # admin sıfırlarsa hak geri gelir
+    assert c.post(f"/api/sat/admin/attempts/{aid}/reset", headers=H).status_code == 200
+    assert c.post("/api/sat/attempts", json=lead).status_code == 200
+
+
+def test_ip_limit_and_phone_validation():
+    c, db = client()
+    c.post("/api/sat/admin/import", headers=H, files={"questions": ("t.json", json.dumps(make_full()), "application/json")})
+    hdr = {"X-Forwarded-For": "203.0.113.7, 10.0.0.1"}
+    codes = [c.post("/api/sat/attempts", json=nl(), headers=hdr).status_code for _ in range(9)]
+    assert codes[:8] == [200] * 8 and codes[8] == 429
+    assert c.post("/api/sat/attempts", json=nl(), headers={"X-Forwarded-For": "198.51.100.9"}).status_code == 200
+    assert c.post("/api/sat/attempts", json=nl(phone="12345678")).status_code == 400
+    assert all("ip_h" not in a and "email_n" not in a for a in c.get("/api/sat/admin/attempts", headers=H).json())
+
+
+def test_abandoned_limit():
+    c, db = client()
+    c.post("/api/sat/admin/import", headers=H, files={"questions": ("t.json", json.dumps(make_full()), "application/json")})
+    lead = nl()
+    a1 = c.post("/api/sat/attempts", json=lead).json()["attempt_id"]
+    # 12 saatten eski yarım deneme -> yeni hak (en fazla 2 toplam)
+    for d in db.sat_attempts.docs:
+        d["created_at"] = d["created_at"].replace(year=2020)
+    a2 = c.post("/api/sat/attempts", json=lead).json()["attempt_id"]
+    assert a2 != a1
+    for d in db.sat_attempts.docs:
+        d["created_at"] = d["created_at"].replace(year=2020)
+    r = c.post("/api/sat/attempts", json=lead)
+    assert r.status_code == 409 and r.json()["detail"]["code"] == "limit"
+
+
+def test_result_email_html_and_status(monkeypatch):
+    from sat import mailer
+    c, db = client()
+    c.post("/api/sat/admin/import", headers=H, files={"questions": ("t.json", json.dumps(make_full()), "application/json")})
+    sent = []
+    monkeypatch.setenv("EMAIL_PROVIDER", "brevo")
+    monkeypatch.setenv("EMAIL_API_KEY", "k")
+    monkeypatch.setenv("EMAIL_FROM", "x@y.com")
+    monkeypatch.setattr(mailer, "_send_sync", lambda *a: sent.append(a))
+    aid = c.post("/api/sat/attempts", json=nl(name="Ayşe <b>Y</b>")).json()["attempt_id"]
+    finish_exam(c, aid)
+    assert len(sent) == 1 and sent[0][0].endswith("@gmail.com")
+    subject, html_body, text_body = sent[0][2:5]
+    assert "<b>Y</b>" not in html_body and "SONUCUMU DANIŞMANLA" in html_body and "kvkk" in html_body
+    assert db.sat_attempts.docs[0]["email"]["status"] == "sent"
+    # hata durumunda kaydedilir, istemci yanıtı bozulmaz
+    def boom(*a): raise RuntimeError("x")
+    monkeypatch.setattr(mailer, "_send_sync", boom)
+    aid2 = c.post("/api/sat/attempts", json=nl()).json()["attempt_id"]
+    finish_exam(c, aid2)
+    assert [d for d in db.sat_attempts.docs if d["id"] == aid2][0]["email"]["status"] == "failed"
+    # sağlayıcı yoksa durum 'disabled'
+    monkeypatch.delenv("EMAIL_PROVIDER")
+    aid3 = c.post("/api/sat/attempts", json=nl()).json()["attempt_id"]
+    finish_exam(c, aid3)
+    assert [d for d in db.sat_attempts.docs if d["id"] == aid3][0]["email"]["status"] == "disabled"

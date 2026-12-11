@@ -19,6 +19,7 @@ import BlogPost from "./pages/BlogPost";
 import Contact from "./pages/Contact";
 import SatTest from "./pages/SatTest";
 import SatAdmin from "./pages/SatAdmin";
+import Kvkk from "./pages/Kvkk";
 
 function App() {
   return (
@@ -39,6 +40,7 @@ function App() {
             <Route path="/iletisim" element={<Contact />} />
             <Route path="/sat-deneme" element={<SatTest />} />
             <Route path="/sat-yonetim" element={<SatAdmin />} />
+            <Route path="/kvkk" element={<Kvkk />} />
             <Route path="*" element={<Home />} />
           </Routes>
           <Footer />

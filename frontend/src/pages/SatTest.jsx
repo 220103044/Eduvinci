@@ -12,46 +12,110 @@ const safe = {
 };
 const fmt = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
-function Intro({ onStart, busy, error }) {
-  const [f, setF] = useState({ name: "", email: "", phone: "", consent: false });
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+const TERRA = "#C75B39";
+
+function Field({ label, children }) {
   return (
-    <div className="mx-auto max-w-xl px-4 py-12">
-      <h1 className="text-3xl font-bold text-slate-900">Ücretsiz Dijital SAT Deneme Sınavı</h1>
-      <p className="mt-3 text-slate-600">
-        Gerçek dijital SAT formatında iki bölüm: <b>Okuma ve Yazma</b> (2 modül, her biri 27 soru ve 32 dakika) ve
-        <b> Matematik</b> (2 modül, her biri 22 soru ve 35 dakika). Okuma ve Yazma’nın ikinci modülü, birinci modüldeki
-        başarına göre belirlenir. Sonunda tahmini SAT puanını (400–1600), bölüm puanlarını ve konu analizini görürsün.
-      </p>
-      <ul className="mt-4 list-disc pl-5 text-sm text-slate-600">
-        <li>Toplam yaklaşık 2 saat sürer; sessiz bir yerde, kesintisiz oturabileceğin bir zamanda başla.</li>
-        <li>Bir modülün süresi başladıktan sonra durmaz; sayfayı yenilesen bile devam eder.</li>
-        <li>İki bölüm arasında mola verebilirsin; sonraki modülün süresi sen “Başlat” deyince işler.</li>
-        <li>Hesap makinesi (Desmos) ve referans sayfası Matematik bölümünde hazır.</li>
-      </ul>
-      <form
-        className="mt-6 space-y-3"
-        onSubmit={(e) => { e.preventDefault(); onStart(f); }}
-      >
-        <input required minLength={2} placeholder="Ad Soyad" value={f.name} onChange={set("name")} className="w-full rounded border border-slate-300 px-3 py-2" />
-        <input required type="email" placeholder="E-posta" value={f.email} onChange={set("email")} className="w-full rounded border border-slate-300 px-3 py-2" />
-        <input required minLength={5} placeholder="Telefon (WhatsApp)" value={f.phone} onChange={set("phone")} className="w-full rounded border border-slate-300 px-3 py-2" />
-        <label className="flex items-start gap-2 text-xs text-slate-600">
-          <input type="checkbox" checked={f.consent} onChange={set("consent")} className="mt-0.5" required />
-          <span>
-            Kişisel verilerimin, deneme sonucumu iletmek ve EduVinci danışmanlık ekibinin benimle iletişime geçmesi amacıyla
-            işlenmesine onay veriyorum. (Aydınlatma metni yayına alınmadan önce eklenecektir.)
-          </span>
-        </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button disabled={busy} className="w-full rounded bg-blue-700 py-3 font-semibold text-white hover:bg-blue-800 disabled:opacity-60">
-          {busy ? "Hazırlanıyor…" : "Teste başla"}
-        </button>
-      </form>
-      <p className="mt-6 text-xs text-slate-500">
-        Bu deneme EduVinci tarafından hazırlanmış bağımsız bir çalışmadır; College Board ile bağlantılı değildir.
-        Gösterilen puan, gerçek sınav puanı olmayıp tahmini değerdir. SAT, College Board’un tescilli markasıdır.
-      </p>
+    <label className="block">
+      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5A5A5A]">{label}</span>
+      {children}
+    </label>
+  );
+}
+const inputCls =
+  "w-full rounded-xl border border-[#0F1B2D]/15 bg-white px-4 py-3 text-[15px] text-[#0F1B2D] outline-none transition placeholder:text-[#0F1B2D]/35 focus:border-[#C75B39] focus:ring-4 focus:ring-[#C75B39]/15";
+
+function Intro({ onStart, busy, error }) {
+  const [f, setF] = useState({ name: "", email: "", phone: "", consent: false, marketing_consent: false });
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+  const facts = [
+    ["2 bölüm", "Okuma ve Yazma + Matematik"],
+    ["4 modül", "Toplam yaklaşık 2 saat"],
+    ["400–1600", "Tahmini SAT puanı"],
+  ];
+  return (
+    <div className="bg-[#F7F5F0]">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-12 md:py-20">
+        <div className="md:col-span-6">
+          <div className="overline">Ücretsiz · Dijital SAT formatında</div>
+          <h1 className="mt-4 font-serif text-4xl leading-[1.08] tracking-tight text-[#0F1B2D] md:text-5xl">
+            SAT seviyeni 2 saatte öğren.
+          </h1>
+          <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-[#5A5A5A]">
+            Gerçek dijital SAT yapısında iki bölüm: <b className="text-[#0F1B2D]">Okuma ve Yazma</b> (2 modül, her biri 27 soru, 32 dk)
+            ve <b className="text-[#0F1B2D]">Matematik</b> (2 modül, her biri 22 soru, 35 dk). Okuma ve Yazma’nın ikinci modülü,
+            birinci modüldeki başarına göre belirlenir. Sonunda tahmini puanını, bölüm puanlarını ve konu analizini görürsün;
+            sonucun e-postana da gönderilir.
+          </p>
+          <div className="mt-8 grid grid-cols-3 gap-3">
+            {facts.map(([big, small]) => (
+              <div key={big} className="rounded-2xl border border-[#0F1B2D]/10 bg-white p-4">
+                <div className="font-serif text-xl text-[#0F1B2D] md:text-2xl">{big}</div>
+                <div className="mt-1 text-xs leading-snug text-[#5A5A5A]">{small}</div>
+              </div>
+            ))}
+          </div>
+          <ul className="mt-8 space-y-3 text-sm text-[#5A5A5A]">
+            {[
+              "Sessiz bir yerde, kesintisiz oturabileceğin bir zamanda başla.",
+              "Bir modülün süresi başladıktan sonra durmaz; sayfayı yenilesen bile devam eder.",
+              "İki bölüm arasında mola verebilirsin; sonraki modülün süresi sen “Başlat” deyince işler.",
+              "Her öğrenci bu ücretsiz sınavı yalnızca bir kez çözebilir.",
+            ].map((t) => (
+              <li key={t} className="flex gap-3">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#C75B39]" />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <form
+          className="space-y-4 rounded-3xl border border-[#0F1B2D]/10 bg-white p-6 shadow-[0_20px_60px_-30px_rgba(15,27,45,0.35)] md:col-span-6 md:p-8"
+          onSubmit={(e) => { e.preventDefault(); onStart(f); }}
+        >
+          <h2 className="font-serif text-2xl text-[#0F1B2D]">Teste başla</h2>
+          <Field label="Ad Soyad">
+            <input required minLength={2} autoComplete="name" placeholder="Adın ve soyadın" value={f.name} onChange={set("name")} className={inputCls} />
+          </Field>
+          <Field label="E-posta (sonucun buraya gelecek)">
+            <input required type="email" autoComplete="email" placeholder="ornek@gmail.com" value={f.email} onChange={set("email")} className={inputCls} />
+          </Field>
+          <Field label="Telefon (WhatsApp)">
+            <input required type="tel" minLength={10} autoComplete="tel" placeholder="05xx xxx xx xx" value={f.phone} onChange={set("phone")} className={inputCls} />
+          </Field>
+
+          <div className="space-y-3 rounded-2xl bg-[#F7F5F0] p-4 text-[13px] leading-relaxed text-[#5A5A5A]">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input type="checkbox" required checked={f.consent} onChange={set("consent")} className="mt-1 h-4 w-4 shrink-0 accent-[#C75B39]" />
+              <span>
+                <a href="/kvkk" target="_blank" rel="noreferrer" className="font-semibold text-[#0F1B2D] underline decoration-[#C75B39] underline-offset-2">Aydınlatma Metni</a>’ni
+                okudum ve anladım.
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-3">
+              <input type="checkbox" checked={f.marketing_consent} onChange={set("marketing_consent")} className="mt-1 h-4 w-4 shrink-0 accent-[#C75B39]" />
+              <span>
+                <i>(İsteğe bağlı; 18 yaşından küçüksen veli onayıyla)</i> EduVinci’nin bana yurt dışı eğitim danışmanlığı hakkında ticari elektronik ileti (e-posta, SMS, arama,
+                WhatsApp) göndermesine izin veriyorum. İzin vermesen de sınavı çözebilir ve sonucunu alabilirsin.
+              </span>
+            </label>
+          </div>
+
+          {error && (
+            <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+              {error}
+            </div>
+          )}
+          <button disabled={busy} className="group flex w-full items-center justify-center gap-2 rounded-full bg-[#0F1B2D] px-8 py-4 text-sm font-semibold uppercase tracking-[0.14em] text-[#F7F5F0] transition hover:bg-[#C75B39] disabled:opacity-60">
+            {busy ? "Hazırlanıyor…" : "Sınava başla"} <span className="transition group-hover:translate-x-1">→</span>
+          </button>
+          <p className="text-[11px] leading-relaxed text-[#5A5A5A]">
+            Bu deneme EduVinci tarafından hazırlanmış bağımsız bir çalışmadır; College Board ile bağlantılı değildir. Gösterilen puan
+            tahmini değerdir. SAT, College Board’un tescilli markasıdır.
+          </p>
+        </form>
+      </div>
     </div>
   );
 }
@@ -72,7 +136,7 @@ function Navigator({ title, items, answers, marked, current, onGo, onClose }) {
                 key={it.id}
                 onClick={() => { onGo(i); onClose(); }}
                 className={`relative h-10 rounded border text-sm font-semibold ${
-                  i === current ? "border-blue-700 ring-2 ring-blue-300" : done ? "border-blue-700 bg-blue-700 text-white" : "border-dashed border-slate-400 text-blue-700"
+                  i === current ? "border-[#C75B39] ring-2 ring-[#C75B39]/30" : done ? "border-[#0F1B2D] bg-[#0F1B2D] text-white" : "border-dashed border-slate-400 text-[#0F1B2D]"
                 }`}
               >
                 {it.position}
@@ -138,9 +202,9 @@ function ModuleView({ attemptId, data, onSubmitted }) {
 
   return (
     <div className="fixed inset-0 z-[100] flex flex-col bg-white text-slate-900">
-      <header className="flex items-center justify-between border-b-2 border-dashed border-slate-300 px-4 py-2">
+      <header className="flex items-center justify-between border-b border-[#0F1B2D]/15 bg-[#F7F5F0] px-5 py-3">
         <div>
-          <div className="font-semibold">Bölüm: {data.section_name}, Modül {data.module_no}</div>
+          <div className="font-serif text-lg text-[#0F1B2D]">Bölüm: {data.section_name}, Modül {data.module_no}</div>
           <button onClick={() => setPanel("directions")} className="text-xs text-slate-600 underline">Yönergeler ▾</button>
         </div>
         <div className="text-center">
@@ -173,15 +237,15 @@ function ModuleView({ attemptId, data, onSubmitted }) {
         </section>
         <section className="p-6">
           <div className="mx-auto max-w-lg">
-            <div className="mb-4 flex items-center justify-between bg-slate-100 px-3 py-2">
+            <div className="mb-4 flex items-center justify-between rounded-xl bg-[#F7F5F0] px-3 py-2">
               <div className="flex items-center gap-3">
-                <span className="bg-slate-900 px-2 py-1 text-sm font-bold text-white">{it.position}</span>
+                <span className="rounded-md bg-[#0F1B2D] px-2.5 py-1 text-sm font-bold text-white">{it.position}</span>
                 <button onClick={() => setMarked((m) => ({ ...m, [it.id]: !m[it.id] }))} className="text-sm">
                   {marked[it.id] ? "⚑" : "⚐"} İncelemek için işaretle
                 </button>
               </div>
               {it.type === "mcq" && (
-                <button onClick={() => setStrikeMode((s) => !s)} className={`rounded border px-2 text-sm line-through ${strikeMode ? "bg-blue-100" : ""}`} title="Şıkkı ele">
+                <button onClick={() => setStrikeMode((s) => !s)} className={`rounded border px-2 text-sm line-through ${strikeMode ? "bg-[#C75B39]/15" : ""}`} title="Şıkkı ele">
                   ABC
                 </button>
               )}
@@ -196,9 +260,9 @@ function ModuleView({ attemptId, data, onSubmitted }) {
                     <div key={L} className="flex items-center gap-2">
                       <button
                         onClick={() => (strikeMode ? toggleStrike(L) : choose(L))}
-                        className={`flex flex-1 items-center gap-3 rounded-lg border-2 px-3 py-2 text-left ${sel ? "border-blue-700 bg-blue-50" : "border-slate-400"} ${cut ? "opacity-50" : ""}`}
+                        className={`flex flex-1 items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition ${sel ? "border-[#C75B39] bg-[#C75B39]/10" : "border-[#0F1B2D]/25 hover:border-[#0F1B2D]/60"} ${cut ? "opacity-50" : ""}`}
                       >
-                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold ${sel ? "border-blue-700 bg-blue-700 text-white" : "border-slate-500"}`}>{L}</span>
+                        <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold ${sel ? "border-[#C75B39] bg-[#C75B39] text-white" : "border-[#0F1B2D]/50"}`}>{L}</span>
                         <span className={cut ? "line-through" : ""}>{isMath ? <MathText text={txt} /> : <RichInline text={txt} />}</span>
                       </button>
                       {strikeMode && <button onClick={() => toggleStrike(L)} className="text-xs underline">{cut ? "Geri al" : "Ele"}</button>}
@@ -223,17 +287,17 @@ function ModuleView({ attemptId, data, onSubmitted }) {
         </section>
       </main>
 
-      <footer className="flex items-center justify-between border-t-2 border-dashed border-slate-300 px-4 py-2">
+      <footer className="flex items-center justify-between border-t border-[#0F1B2D]/15 bg-[#F7F5F0] px-5 py-3">
         <span className="text-sm font-semibold">{data.student}</span>
-        <button onClick={() => setShowNav(true)} className="rounded bg-slate-900 px-4 py-1 text-sm font-semibold text-white">
+        <button onClick={() => setShowNav(true)} className="rounded-full bg-[#0F1B2D] px-5 py-1.5 text-sm font-semibold text-white transition hover:bg-[#C75B39]">
           Soru {it.position} / {items.length} ▴
         </button>
         <div className="flex gap-2">
-          <button disabled={idx === 0} onClick={() => setIdx(idx - 1)} className="rounded-full border-2 border-blue-700 px-5 py-1 font-semibold text-blue-700 disabled:opacity-30">Geri</button>
+          <button disabled={idx === 0} onClick={() => setIdx(idx - 1)} className="rounded-full border border-[#0F1B2D]/30 px-6 py-1.5 font-semibold text-[#0F1B2D] transition hover:border-[#0F1B2D] disabled:opacity-30">Geri</button>
           {idx < items.length - 1 ? (
-            <button onClick={() => setIdx(idx + 1)} className="rounded-full bg-blue-700 px-5 py-1 font-semibold text-white">İleri</button>
+            <button onClick={() => setIdx(idx + 1)} className="rounded-full bg-[#0F1B2D] px-6 py-1.5 font-semibold text-white transition hover:bg-[#C75B39]">İleri</button>
           ) : (
-            <button onClick={() => setConfirm(true)} className="rounded-full bg-blue-700 px-5 py-1 font-semibold text-white">Modülü bitir</button>
+            <button onClick={() => setConfirm(true)} className="rounded-full bg-[#0F1B2D] px-6 py-1.5 font-semibold text-white transition hover:bg-[#C75B39]">Modülü bitir</button>
           )}
         </div>
       </footer>
@@ -269,7 +333,7 @@ function ModuleView({ attemptId, data, onSubmitted }) {
                 </div>
               </>
             )}
-            <button onClick={() => setPanel(null)} className="mt-4 rounded bg-slate-900 px-4 py-1 text-white">Kapat</button>
+            <button onClick={() => setPanel(null)} className="mt-4 rounded-full bg-[#0F1B2D] px-6 py-1.5 text-white">Kapat</button>
           </div>
         </div>
       )}
@@ -281,8 +345,8 @@ function ModuleView({ attemptId, data, onSubmitted }) {
               {unanswered > 0 ? `${unanswered} soru cevapsız.` : "Tüm sorular cevaplandı."} Bitirdikten sonra bu modüle dönemezsin.
             </p>
             <div className="mt-4 flex justify-end gap-2">
-              <button onClick={() => setConfirm(false)} className="rounded border px-4 py-1">Vazgeç</button>
-              <button disabled={busy} onClick={submit} className="rounded bg-blue-700 px-4 py-1 text-white">{busy ? "Gönderiliyor…" : "Bitir"}</button>
+              <button onClick={() => setConfirm(false)} className="rounded-full border border-[#0F1B2D]/30 px-6 py-1.5">Vazgeç</button>
+              <button disabled={busy} onClick={submit} className="rounded-full bg-[#C75B39] px-6 py-1.5 text-white">{busy ? "Gönderiliyor…" : "Bitir"}</button>
             </div>
           </div>
         </div>
@@ -304,80 +368,105 @@ const DOMAIN_TR = {
 };
 const ROUTE_TR = { hard: "ikinci modülün zor sürümüne", easy: "ikinci modülün kolay sürümüne" };
 
-function Result({ result }) {
+function barColor(pct) {
+  return pct >= 70 ? "#2F7D5B" : pct >= 45 ? "#C9962E" : TERRA;
+}
+
+function Result({ result, email, onAnother }) {
   const wa = `https://wa.me/${(process.env.REACT_APP_WHATSAPP || "").replace(/\D/g, "")}`;
   const order = result.section_order || Object.keys(result.sections || {});
   const multi = order.length > 1;
   return (
-    <div className="mx-auto max-w-xl px-4 py-12 text-center">
-      <p className="text-sm uppercase tracking-wide text-slate-500">
-        {multi ? "Tahmini toplam SAT puanın (400–1600)" : `Tahmini SAT ${result.sections[order[0]].name} puanın (200–800)`}
-      </p>
-      <div className="mt-2 text-7xl font-bold text-blue-700">{result.total_score}</div>
-      <p className="mt-1 text-slate-600">olası aralık {result.total_low}–{result.total_high}</p>
-      {multi && (
-        <div className="mt-6 grid grid-cols-2 gap-3">
-          {order.map((k) => {
-            const sec = result.sections[k];
-            return (
-              <div key={k} className="rounded-lg border p-3">
-                <div className="text-xs uppercase tracking-wide text-slate-500">{sec.name}</div>
-                <div className="text-3xl font-bold text-slate-900">{sec.score}</div>
-                <div className="text-xs text-slate-500">aralık {sec.low}–{sec.high} · {sec.correct}/{sec.total} doğru</div>
-                {sec.route && <div className="mt-1 text-xs text-slate-500">{ROUTE_TR[sec.route] && `${ROUTE_TR[sec.route]} yönlendirildin`}</div>}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {order.map((k) => {
-        const sec = result.sections[k];
-        return (
-          <div key={k} className="mt-8 text-left">
-            <h3 className="mb-2 font-semibold">{sec.name} · konu analizi</h3>
-            <div className="space-y-2">
-              {Object.entries(sec.domains || {}).map(([d, v]) => (
-                <div key={d}>
-                  <div className="flex justify-between text-sm"><span>{DOMAIN_TR[d] || d}</span><span>{v.correct}/{v.total}</span></div>
-                  <div className="h-2 rounded bg-slate-200"><div className="h-2 rounded bg-blue-700" style={{ width: `${(100 * v.correct) / v.total}%` }} /></div>
-                </div>
-              ))}
-            </div>
+    <div className="bg-[#F7F5F0] px-5 py-12 md:py-16">
+      <div className="mx-auto max-w-2xl">
+        <div className="rounded-3xl border border-[#0F1B2D]/10 bg-white p-8 text-center shadow-[0_20px_60px_-30px_rgba(15,27,45,0.35)] md:p-10">
+          <div className="overline">
+            {multi ? "Tahmini toplam SAT puanın (400–1600)" : `Tahmini SAT ${result.sections[order[0]].name} puanın (200–800)`}
           </div>
-        );
-      })}
-      <a href={wa} className="mt-8 inline-block rounded bg-green-600 px-6 py-3 font-semibold text-white">Sonucunu danışmanla konuş (WhatsApp)</a>
-      <p className="mt-6 text-xs text-slate-500">
-        Bu puan, EduVinci’nin kendi modeline göre tahmini bir değerdir; gerçek SAT puanıyla aynı olmayabilir. College Board ile bağlantılı değiliz.
-      </p>
+          <div className="mt-3 font-serif text-[88px] leading-none text-[#C75B39] md:text-[110px]">{result.total_score}</div>
+          <p className="mt-3 text-[#5A5A5A]">olası aralık {result.total_low}–{result.total_high}</p>
+          {multi && (
+            <div className="mt-8 grid grid-cols-2 gap-3">
+              {order.map((k) => {
+                const sec = result.sections[k];
+                return (
+                  <div key={k} className="rounded-2xl border border-[#0F1B2D]/10 bg-[#F7F5F0] p-4">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#5A5A5A]">{sec.name}</div>
+                    <div className="mt-1 font-serif text-4xl text-[#0F1B2D]">{sec.score}</div>
+                    <div className="mt-1 text-xs text-[#5A5A5A]">{sec.correct}/{sec.total} doğru · aralık {sec.low}–{sec.high}</div>
+                    {sec.route && <div className="mt-1 text-xs text-[#5A5A5A]">{ROUTE_TR[sec.route] && `${ROUTE_TR[sec.route]} yönlendirildin`}</div>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {order.map((k) => {
+          const sec = result.sections[k];
+          return (
+            <div key={k} className="mt-6 rounded-3xl border border-[#0F1B2D]/10 bg-white p-6 md:p-8">
+              <h3 className="overline">{sec.name} · konu analizi</h3>
+              <div className="mt-4 space-y-4">
+                {Object.entries(sec.domains || {}).map(([d, v]) => {
+                  const pct = v.total ? Math.round((100 * v.correct) / v.total) : 0;
+                  return (
+                    <div key={d}>
+                      <div className="flex justify-between text-sm text-[#0F1B2D]"><span>{DOMAIN_TR[d] || d}</span><b>{v.correct}/{v.total}</b></div>
+                      <div className="mt-1.5 h-2.5 rounded-full bg-[#0F1B2D]/10">
+                        <div className="h-2.5 rounded-full" style={{ width: `${Math.max(pct, 3)}%`, background: barColor(pct) }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="mt-6 rounded-3xl bg-[#0F1B2D] p-8 text-center text-[#F7F5F0]">
+          <h3 className="font-serif text-2xl">Hedef puanına giden yolu birlikte planlayalım.</h3>
+          <p className="mx-auto mt-2 max-w-md text-sm text-[#F7F5F0]/70">
+            Sonucunu bir EduVinci danışmanıyla konuş; eksik konularına göre çalışma planı çıkaralım.
+          </p>
+          <a href={wa} className="mt-6 inline-block rounded-full bg-[#C75B39] px-8 py-4 text-sm font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-[#A84A2D]">
+            Danışmanla konuş (WhatsApp)
+          </a>
+        </div>
+
+        <p className="mt-6 text-center text-sm text-[#5A5A5A]">
+          {email ? <>Sonuç analizin <b className="text-[#0F1B2D]">{email}</b> adresine e-posta olarak gönderilir.</> : "Sonuç analizin e-postana gönderilir."}{" "}
+          Gelmezse spam klasörüne bak.
+        </p>
+        <p className="mt-4 text-center text-xs leading-relaxed text-[#5A5A5A]">
+          Bu puan, EduVinci’nin kendi modeline göre tahmini bir değerdir; gerçek SAT puanıyla aynı olmayabilir. College Board ile bağlantılı değiliz.
+          Her öğrenci ücretsiz sınavı bir kez çözebilir.{" "}
+          <button onClick={onAnother} className="underline">Başka bir öğrenci için başlat</button>
+        </p>
+      </div>
     </div>
   );
 }
 
 function Waiting({ data, onBegin, busy }) {
   const mod2 = data.module_no === 2;
+  const title = data.after_break
+    ? "Okuma ve Yazma bölümü tamamlandı"
+    : mod2 ? `${data.section_name} · Modül 1 tamamlandı` : "Hazır mısın?";
   return (
-    <div className="mx-auto max-w-md px-4 py-20 text-center">
-      {data.after_break ? (
-        <>
-          <h2 className="text-2xl font-bold">Okuma ve Yazma bölümü tamamlandı</h2>
-          <p className="mt-2 text-slate-600">
-            Mola verebilirsin (gerçek sınavda 10 dakika). Hazır olduğunda Matematik bölümünü başlat.
-            Matematik Modül 1: {data.n_items} soru, {data.minutes} dakika. Süre, sen başlatınca işlemeye başlar.
-          </p>
-        </>
-      ) : (
-        <>
-          <h2 className="text-2xl font-bold">{mod2 ? `${data.section_name} Modül 1 tamamlandı` : "Hazır mısın?"}</h2>
-          <p className="mt-2 text-slate-600">
-            {data.section_name} Modül {data.module_no}: {data.n_items} soru, {data.minutes} dakika.
-            Süre, sen başlatınca işlemeye başlar.
-          </p>
-        </>
-      )}
-      <button disabled={busy} onClick={onBegin} className="mt-6 rounded bg-blue-700 px-6 py-3 font-semibold text-white disabled:opacity-60">
-        {busy ? "Hazırlanıyor…" : `${data.section_name} Modül ${data.module_no}’yi başlat`}
-      </button>
+    <div className="flex min-h-[70vh] items-center justify-center bg-[#F7F5F0] px-5 py-16">
+      <div className="w-full max-w-lg rounded-3xl border border-[#0F1B2D]/10 bg-white p-8 text-center shadow-[0_20px_60px_-30px_rgba(15,27,45,0.35)] md:p-10">
+        <div className="overline">{data.after_break ? "Mola zamanı" : `${data.section_name} · Modül ${data.module_no}`}</div>
+        <h2 className="mt-3 font-serif text-3xl text-[#0F1B2D]">{title}</h2>
+        <p className="mt-4 text-[15px] leading-relaxed text-[#5A5A5A]">
+          {data.after_break && <>Gerçek sınavda 10 dakikalık mola verilir; bir şeyler içip dinlenebilirsin. </>}
+          {data.section_name} Modül {data.module_no}: <b className="text-[#0F1B2D]">{data.n_items} soru</b>,{" "}
+          <b className="text-[#0F1B2D]">{data.minutes} dakika</b>. Süre, sen “Başlat” deyince işlemeye başlar.
+        </p>
+        <button disabled={busy} onClick={onBegin} className="mt-8 w-full rounded-full bg-[#0F1B2D] px-8 py-4 text-sm font-semibold uppercase tracking-[0.14em] text-[#F7F5F0] transition hover:bg-[#C75B39] disabled:opacity-60">
+          {busy ? "Hazırlanıyor…" : `Modül ${data.module_no}’yi başlat`}
+        </button>
+      </div>
     </div>
   );
 }
@@ -412,11 +501,13 @@ function SatTestInner() {
     setBusy(true); setError("");
     try {
       const { attempt_id: id } = await startAttempt(form);
-      safe.set(LS, id); setAttemptId(id);
+      safe.set(LS, id); safe.set(`${LS}_email`, form.email); setAttemptId(id);
       await load(id);
     } catch (e) {
       const d = e?.response?.data?.detail;
-      setError(typeof d === "string" ? d : "Şu an başlatılamadı. Lütfen birazdan tekrar dene (sunucu uyanıyor olabilir).");
+      const msg = typeof d === "string" ? d : d && d.message;
+      if (e?.response?.status === 422) setError("Lütfen ad, e-posta ve telefon bilgilerini eksiksiz ve geçerli gir.");
+      else setError(msg || "Şu an başlatılamadı. Lütfen birazdan tekrar dene (sunucu uyanıyor olabilir).");
     } finally { setBusy(false); }
   };
 
@@ -435,7 +526,7 @@ function SatTestInner() {
   if (phase === "loading") return <div className="p-12 text-center text-slate-500">Yükleniyor…</div>;
   if (phase === "intro") return <Intro onStart={start} busy={busy} error={error} />;
   if (phase === "between") return <Waiting data={data} onBegin={begin} busy={busy} />;
-  if (phase === "result") return <Result result={result} />;
+  if (phase === "result") return <Result result={result} email={safe.get(`${LS}_email`)} onAnother={() => { safe.del(LS); safe.del(`${LS}_email`); setResult(null); setPhase("intro"); }} />;
   return <ModuleView key={data.stage} attemptId={attemptId} data={data} onSubmitted={onSubmitted} />;
 }
 
@@ -448,7 +539,7 @@ class Boundary extends React.Component {
       <div className="mx-auto max-w-md px-4 py-20 text-center">
         <h2 className="text-xl font-bold">Bir sorun oluştu</h2>
         <p className="mt-2 text-slate-600">Sayfayı yeniden başlatalım. Devam eden bir denemen varsa yeni bir deneme başlatman gerekebilir.</p>
-        <button onClick={() => { safe.del(LS); window.location.reload(); }} className="mt-6 rounded bg-blue-700 px-6 py-3 font-semibold text-white">Yeniden başlat</button>
+        <button onClick={() => { safe.del(LS); window.location.reload(); }} className="mt-6 rounded-full bg-[#0F1B2D] px-8 py-3 text-sm font-semibold uppercase tracking-[0.14em] text-white">Yeniden başlat</button>
       </div>
     );
   }

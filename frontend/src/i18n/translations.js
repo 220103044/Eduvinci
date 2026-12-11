@@ -33,7 +33,7 @@ export const translations = {
       title: "İtalya'da eğitim yolculuğunuzu doğru bilgiyle yönetiyoruz.",
       sub: "IMAT, CEnT-S, SAT ve ARCHED sınav uzmanlığı; Universitaly, DSU ve vize süreçlerinin uçtan uca yönetimi. Tek bir hedefimiz var: doğru üniversiteye, doğru takvimle.",
       ctaPrimary: "Ücretsiz Ön Görüşme Al",
-      ctaSecondary: "Yaklaşan Webinar",
+      ctaSecondary: "Ücretsiz SAT Seviye Belirleme Sınavı",
       pills: ["IMAT", "CEnT-S", "SAT", "ARCHED", "Universitaly", "DSU", "Vize"],
     },
     why: {
@@ -313,7 +313,7 @@ export const translations = {
       title: "We guide your study-in-Italy journey with the right information.",
       sub: "Exam expertise in IMAT, CEnT-S, SAT and ARCHED; end-to-end management of Universitaly, DSU and visa. One goal: the right university, on the right calendar.",
       ctaPrimary: "Book a Free Consultation",
-      ctaSecondary: "Upcoming Webinar",
+      ctaSecondary: "Free SAT Level Test",
       pills: ["IMAT", "CEnT-S", "SAT", "ARCHED", "Universitaly", "DSU", "Visa"],
     },
     why: {

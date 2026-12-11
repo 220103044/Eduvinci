@@ -19,3 +19,16 @@ services:
         generateValue: true  # Render rastgele üretir; panelden okuyabilirsiniz
       - key: PYTHON_VERSION
         value: 3.11.9
+      # Sonuç e-postası (SAT deneme). Render ücretsiz planda SMTP kapalıdır; Brevo/Resend HTTPS API kullanılır.
+      - key: EMAIL_PROVIDER
+        value: brevo         # brevo | resend
+      - key: EMAIL_API_KEY
+        sync: false          # Brevo (veya Resend) API anahtarı; panelden elle girilir
+      - key: EMAIL_FROM
+        sync: false          # Sağlayıcıda doğrulanmış gönderen adres
+      - key: EMAIL_FROM_NAME
+        value: EduVinci
+      - key: PUBLIC_SITE_URL
+        value: https://www.eduvincitaly.com
+      - key: SAT_WHATSAPP
+        sync: false          # ülke koduyla rakamlar, örn. 905325800656

@@ -62,7 +62,10 @@ export default function Footer() {
       <div className="border-t border-[#0F1B2D]/10">
         <div className="container-ev py-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-[12px] text-[#5A5A5A]">
           <span>{t("footer.rights")}</span>
-          <span className="opacity-80">{t("footer.legal")}</span>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-1 opacity-80">
+            <Link to="/kvkk" className="underline hover:text-[#C75B39]" data-testid="footer-kvkk">{lang === "tr" ? "KVKK Aydınlatma Metni" : "Privacy Notice (KVKK)"}</Link>
+            <span>{t("footer.legal")}</span>
+          </span>
         </div>
       </div>
     </footer>

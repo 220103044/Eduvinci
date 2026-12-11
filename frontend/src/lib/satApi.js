@@ -19,3 +19,5 @@ export const adminImport = (token, questionsFile, figureFiles, replaceAll = fals
 export const adminAttempts = (token) => axios.get(`${BASE}/admin/attempts`, adm(token)).then((r) => r.data);
 export const adminTests = (token) => axios.get(`${BASE}/admin/tests`, adm(token)).then((r) => r.data);
 export const adminPurge = (token) => axios.post(`${BASE}/admin/purge?confirm=SIL`, null, adm(token)).then((r) => r.data);
+export const adminResetAttempt = (token, id) => axios.post(`${BASE}/admin/attempts/${id}/reset`, null, adm(token)).then((r) => r.data);
+export const adminResendEmail = (token, id) => axios.post(`${BASE}/admin/attempts/${id}/resend-email`, null, adm(token)).then((r) => r.data);

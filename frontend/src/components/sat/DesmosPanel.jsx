@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 
+import BasicCalc from "./BasicCalc";
+
 // Desmos API anahtarı: REACT_APP_DESMOS_KEY (ticari kullanım için Desmos'tan kendi anahtarımız gerekir).
-const KEY = process.env.REACT_APP_DESMOS_KEY || "dcb31709b452b1cf9dc26972add0fda6";
+// Anahtar tanımlı değilse lisans ihlali olmaması için yerleşik bilimsel hesap makinesi gösterilir.
+const KEY = process.env.REACT_APP_DESMOS_KEY || "";
 let loader;
 const loadDesmos = () => {
   if (window.Desmos) return Promise.resolve(window.Desmos);
@@ -25,6 +28,7 @@ export default function DesmosPanel({ onClose }) {
   const drag = useRef(null);
 
   useEffect(() => {
+    if (!KEY) return undefined;
     let calc;
     loadDesmos()
       .then((D) => {
@@ -51,10 +55,10 @@ export default function DesmosPanel({ onClose }) {
       style={{ left: pos.x, top: pos.y, width: 420, height: 520, resize: "both", overflow: "hidden" }}
     >
       <div onMouseDown={down} className="flex cursor-move items-center justify-between bg-slate-800 px-3 py-2 text-sm text-white">
-        <span>Hesap makinesi (Desmos)</span>
+        <span>{KEY ? "Hesap makinesi (Desmos)" : "Hesap makinesi"}</span>
         <button onClick={onClose} className="rounded px-2 hover:bg-slate-600" aria-label="Kapat">✕</button>
       </div>
-      {err ? <p className="p-4 text-sm text-red-600">{err}</p> : <div ref={box} className="flex-1" />}
+      {!KEY ? <BasicCalc /> : err ? <p className="p-4 text-sm text-red-600">{err}</p> : <div ref={box} className="flex-1" />}
     </div>
   );
 }
